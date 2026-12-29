@@ -30,7 +30,7 @@ def test_same_seed_identical_other_seed_differs(raw, tmp_path):
 def test_answer_key_matches_rates(raw, tmp_path):
     summary = generate(raw, tmp_path / "a", cfg())
     rates = cfg()["rates"]
-    for source, got in summary["injected"].items():
+    for _source, got in summary["injected"].items():
         rows = got["rows_before_defects"]
         assert got["negative_charge"] == round(rows * rates["negative_charge"])
         assert got["conflicting_key"] == 2 * round(rows * rates["conflicting_key"])

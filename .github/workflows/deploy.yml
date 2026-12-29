@@ -1,0 +1,27 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  id-token: write   # for OIDC, if the account supports it
+jobs:
+  deploy:
+    # Runs only on main, never for pull requests or forks. The token lives in a protected
+    # environment. Set the repository variable DEPLOY_ENABLED=true once secrets exist.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: demo
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t demo
+      - run: databricks bundle deploy -t demo

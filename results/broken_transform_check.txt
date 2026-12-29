@@ -1,0 +1,5 @@
+Local check, not a GitHub pull request. Mutation: current claim version ordered ascending.
+pytest tests/unit exit code: 1
+FAILED tests/unit/test_transforms.py::test_replacement_arriving_first_stays_current
+FAILED tests/unit/test_transforms.py::test_void_and_denial_status - Assertion...
+2 failed, 17 passed in 11.36s

@@ -5,7 +5,7 @@ setup:
 download:
 	$(PY) scripts/download.py && $(PY) clients/openfda.py bulk
 profile:
-	$(PY) scripts/profile.py
+	$(PY) scripts/profile_data.py
 generate:
 	$(PY) -m generator.generate > results/generator_summary.json
 lint:

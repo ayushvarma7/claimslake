@@ -47,12 +47,15 @@ def main() -> None:
         got[f"{kind}_claims"] = df.CLM_ID.nunique()
         got[f"{kind}_proc_weeks"] = df.NCH_WKLY_PROC_DT.nunique()
         got[f"{kind}_freq_codes"] = sorted(df.CLM_FREQ_CD.dropna().unique().tolist())
-        got[f"{kind}_header_values_per_claim_max"] = int(df.groupby("CLM_ID").CLM_PMT_AMT.nunique().max())
+        amounts = df.groupby("CLM_ID").CLM_PMT_AMT.nunique()
+        got[f"{kind}_header_values_per_claim_max"] = int(amounts.max())
         paid = pd.to_numeric(df.CLM_PMT_AMT)
         got[f"{kind}_paid_summed_over_lines"] = round(float(paid.sum()), 2)
-        got[f"{kind}_paid_one_per_claim"] = round(float(paid[~df.CLM_ID.duplicated()].sum()), 2)
+        once = paid[~df.CLM_ID.duplicated()]
+        got[f"{kind}_paid_one_per_claim"] = round(float(once.sum()), 2)
         if icd:
-            got[f"{kind}_icd_line_match_rate"] = round(float(df.PRNCPAL_DGNS_CD.isin(icd).mean()), 4)
+            matched = df.PRNCPAL_DGNS_CD.isin(icd)
+            got[f"{kind}_icd_line_match_rate"] = round(float(matched.mean()), 4)
 
     pde = read("pde.csv", ["PDE_ID", "PROD_SRVC_ID"])
     got["pde_rows"] = len(pde)
