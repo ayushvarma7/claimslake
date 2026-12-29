@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-29",
+  "engine": "local Spark, not Databricks",
+  "seed": 42,
+  "defects": {
+    "exact_duplicate": {
+      "injected": 11745,
+      "flagged": 11745,
+      "true_positives": 11745,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "conflicting_key": {
+      "injected": 4698,
+      "flagged": 4698,
+      "true_positives": 4698,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "malformed_field_count": {
+      "injected": 1763,
+      "flagged": 1763,
+      "true_positives": 1763,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "malformed_date": {
+      "injected": 1761,
+      "flagged": 1761,
+      "true_positives": 1761,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "unknown_beneficiary": {
+      "injected": 2349,
+      "flagged": 2349,
+      "true_positives": 2349,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "discharge_before_admission": {
+      "injected": 1318,
+      "flagged": 1318,
+      "true_positives": 1318,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "negative_charge": {
+      "injected": 2349,
+      "flagged": 2349,
+      "true_positives": 2349,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "records_held_with_claim": 4067,
+  "totals": {
+    "inpatient": {
+      "expected_claims": 20254,
+      "gold_claims": 20254,
+      "expected_net_paid": "128510623.45",
+      "gold_net_paid": "128510623.45",
+      "difference": "0.00"
+    },
+    "outpatient": {
+      "expected_claims": 396582,
+      "gold_claims": 396582,
+      "expected_net_paid": "670568577.82",
+      "gold_net_paid": "670568577.82",
+      "difference": "0.00"
+    },
+    "pde": {
+      "expected_claims": 510880,
+      "gold_claims": 510880,
+      "expected_net_paid": "64341423.26",
+      "gold_net_paid": "64341423.26",
+      "difference": "0.00"
+    }
+  }
+}

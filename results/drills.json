@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-29",
+  "engine": "local Spark, not Databricks",
+  "results": [
+    {
+      "drill": "killed during ingest, then during silver, then retried",
+      "passed": true,
+      "detail": {
+        "exit_codes": [
+          -9,
+          -9
+        ],
+        "published_after_first_kill": false,
+        "gold_hash_equals_uninterrupted_run": true
+      }
+    },
+    {
+      "drill": "full refresh into a scratch folder gives identical gold",
+      "passed": true,
+      "detail": {
+        "hash": "79ac86b673646286"
+      }
+    },
+    {
+      "drill": "every delivery accounted for",
+      "passed": true,
+      "detail": {
+        "deliveries": 265,
+        "control_rows": 1191925,
+        "bronze_data_rows": 1191925,
+        "unaccounted_deliveries": 0,
+        "rescued_rows": 199
+      }
+    },
+    {
+      "drill": "rerun with no new files adds no rows",
+      "passed": true,
+      "detail": {
+        "bronze_rows_added": 0
+      }
+    },
+    {
+      "drill": "coverage periods never overlap",
+      "passed": true,
+      "detail": {
+        "periods": 23178,
+        "overlaps": 0
+      }
+    },
+    {
+      "drill": "redelivered file changes nothing in gold",
+      "passed": true,
+      "detail": {
+        "file": "outpatient_2022-01-03.txt",
+        "rows_redelivered": 1734
+      }
+    },
+    {
+      "drill": "corrupted control total fails the gate and leaves published gold unchanged",
+      "passed": true,
+      "detail": {
+        "failed_checks": [
+          {
+            "delivery": "inpatient/2022-01-03/inpatient_2022-01-03.txt",
+            "check_name": "paid_sum",
+            "expected": "371952.19",
+            "actual": "371852.19"
+          }
+        ]
+      }
+    },
+    {
+      "drill": "withheld file raises a freshness alert",
+      "passed": true,
+      "detail": {
+        "missing": [
+          "pde/pde_2023-01-02.txt"
+        ]
+      }
+    },
+    {
+      "drill": "late file is correct after catch-up",
+      "passed": true,
+      "detail": {
+        "recovery_seconds": 77.8,
+        "compared_without": [
+          "arrival_week",
+          "days_late",
+          "effective_paid",
+          "paid_change",
+          "is_first_arrival"
+        ]
+      }
+    }
+  ]
+}
