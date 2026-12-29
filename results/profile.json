@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-29",
+  "commit": "uncommitted",
+  "sizes_bytes": {
+    "beneficiary_2015.csv": 3301538,
+    "beneficiary_2016.csv": 3470693,
+    "beneficiary_2017.csv": 3653822,
+    "beneficiary_2018.csv": 3869146,
+    "beneficiary_2019.csv": 4113582,
+    "beneficiary_2020.csv": 4334284,
+    "beneficiary_2021.csv": 4555948,
+    "beneficiary_2022.csv": 4786377,
+    "beneficiary_2023.csv": 5071317,
+    "beneficiary_2024.csv": 5336856,
+    "beneficiary_2025.csv": 3319815,
+    "inpatient.csv": 35534745,
+    "outpatient.csv": 335634219,
+    "pde.csv": 90965472
+  },
+  "values": {
+    "beneficiary_rows": 86917,
+    "beneficiary_people": 10000,
+    "beneficiary_people_2022": 8671,
+    "inpatient_lines": 58066,
+    "inpatient_claims": 20867,
+    "inpatient_proc_weeks": 417,
+    "inpatient_freq_codes": [
+      "1"
+    ],
+    "inpatient_header_values_per_claim_max": 1,
+    "inpatient_paid_summed_over_lines": 791921976.86,
+    "inpatient_paid_one_per_claim": 141046614.08,
+    "inpatient_icd_line_match_rate": 0.8163,
+    "outpatient_lines": 575092,
+    "outpatient_claims": 402653,
+    "outpatient_proc_weeks": 417,
+    "outpatient_freq_codes": [
+      "1"
+    ],
+    "outpatient_header_values_per_claim_max": 1,
+    "outpatient_paid_summed_over_lines": 1365377568.86,
+    "outpatient_paid_one_per_claim": 730871561.85,
+    "outpatient_icd_line_match_rate": 0.9657,
+    "pde_rows": 515520,
+    "ndc_package_codes": 257659,
+    "pde_ndc_row_match_rate": 0.1408
+  },
+  "differences_from_prompt": {}
+}

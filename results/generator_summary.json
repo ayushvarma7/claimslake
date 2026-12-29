@@ -1,0 +1,68 @@
+{
+ "seed": 42,
+ "sample_claim_fraction": 1.0,
+ "expected": {
+  "inpatient": {
+   "current_claims": 20254,
+   "net_paid": "128510623.45"
+  },
+  "outpatient": {
+   "current_claims": 396582,
+   "net_paid": "670568577.82"
+  },
+  "pde": {
+   "current_claims": 510880,
+   "net_paid": "64341423.26"
+  }
+ },
+ "injected": {
+  "inpatient": {
+   "malformed_date": 90,
+   "exact_duplicate": 603,
+   "negative_charge": 121,
+   "unknown_beneficiary": 121,
+   "discharge_before_admission": 121,
+   "conflicting_key": 242,
+   "malformed_field_count": 91,
+   "claims": 20867,
+   "rows_before_defects": 60308,
+   "replacements": 641,
+   "voids": 178
+  },
+  "outpatient": {
+   "discharge_before_admission": 1197,
+   "exact_duplicate": 5987,
+   "malformed_field_count": 898,
+   "conflicting_key": 2394,
+   "unknown_beneficiary": 1197,
+   "malformed_date": 898,
+   "negative_charge": 1197,
+   "claims": 402653,
+   "rows_before_defects": 598711,
+   "replacements": 12282,
+   "voids": 4081
+  },
+  "pde": {
+   "unknown_beneficiary": 1031,
+   "exact_duplicate": 5155,
+   "negative_charge": 1031,
+   "conflicting_key": 2062,
+   "malformed_field_count": 774,
+   "malformed_date": 773,
+   "claims": 515520,
+   "rows_before_defects": 515520,
+   "replacements": 0,
+   "voids": 0
+  }
+ },
+ "files": 263,
+ "late_files": 9,
+ "redelivered": [
+  "pde/2022-10-31/pde_2022-10-24.txt",
+  "pde/2023-01-16/pde_2023-01-09.txt"
+ ],
+ "added_column_files": [
+  "inpatient_2022-06-13.txt"
+ ],
+ "supplement_files": 71
+}

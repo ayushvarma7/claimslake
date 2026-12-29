@@ -9,3 +9,6 @@ Nothing below has been run. Each related check is pending, not passed.
 
 ## 2. Capability probe (M0)
 Import `scripts/probe/capability_probe.py` as a notebook, run it, and fill in `docs/capability-probe.md`.
+
+## Note on downloads
+`make download` needs no login. It fetches about 500 MB from data.cms.gov, cms.gov and api.fda.gov.

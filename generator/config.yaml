@@ -1,0 +1,17 @@
+seed: 42
+history_before: 2022-01-01
+sample_claim_fraction: 1.0   # use a small value for quick runs
+rates:                       # share of rows, unless noted
+  exact_duplicate: 0.01
+  conflicting_key: 0.002
+  malformed: 0.003
+  unknown_beneficiary: 0.002
+  discharge_before_admission: 0.002
+  negative_charge: 0.002
+  replacement: 0.03          # share of claims
+  void: 0.01                 # share of claims
+  denial: 0.06               # share of claims
+  late_file: 0.05            # share of weekly files
+  out_of_order: 0.10         # share of adjusted claims whose original arrives after the change
+delivered_twice_files: 2
+added_column_files: 1
