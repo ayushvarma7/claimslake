@@ -12,3 +12,30 @@ Import `scripts/probe/capability_probe.py` as a notebook, run it, and fill in `d
 
 ## Note on downloads
 `make download` needs no login. It fetches about 500 MB from data.cms.gov, cms.gov and api.fda.gov.
+
+## 3. Load data and deploy (M2 to M5)
+1. `make download generate` on the laptop.
+2. `export BUNDLE_VAR_warehouse_id=<SQL warehouse id>` then `databricks bundle deploy -t dev`.
+3. `python scripts/upload.py --volume /Volumes/workspace/claimslake_dev_bronze/files`
+4. `databricks bundle run -t dev weekly`
+If the job client version or pipeline settings are rejected, record the error in `docs/capability-probe.md`.
+Note: `mode: development` prefixes resource names and may also prefix schema names; check the names in the catalog and pass the same ones to steps 3 and 6.
+
+## 4. Confirm on Databricks (all pending)
+- Row counts, gate and totals match `results/defect_scores.json`.
+- Kill a task mid-run and confirm the retry; withhold a file and follow the runbook.
+- Run `governance/masks.sql` or `governance/dynamic_view.sql`; query as analyst and steward.
+- Take the lineage screenshot.
+- Create the metric view from `governance/claims_metrics.metric_view.sql`.
+- Add your email to job failure notifications in the UI.
+
+## 5. GitHub (M6)
+1. Create the repository and push.
+2. Add environment `demo` with required reviewers and secrets `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID`; then set repository variable `DEPLOY_ENABLED=true`.
+3. Open a pull request with a broken transform and confirm CI blocks it (branch protection: require `checks`).
+
+## 6. Dashboard, benchmark, demo (M7)
+1. `python scripts/build_dashboard.py --prefix <your schema prefix>`, deploy, open both pages, take screenshots into `docs/img/`.
+2. Check each dashboard number against `analysis/` SQL run in the SQL editor.
+3. Benchmark on serverless with result caching off (`SET use_cached_result = false`), using the query profile for files and bytes read.
+4. Record the demo (3 to 5 minutes): bad file, failed gate, alert, quarantine, fixed file, totals reconcile, one finance answer.

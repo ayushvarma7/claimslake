@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-29",
+  "engine": "local Spark, not Databricks",
+  "machine": "Apple Silicon laptop, 10 cores, 16 GB",
+  "full_run": {
+    "run_id": "df6e8134",
+    "finished_at": "2026-12-29T18:56:06+00:00",
+    "gate_passed": true,
+    "failed_checks": 0,
+    "ingest_seconds": 9.1,
+    "total_seconds": 75.3
+  },
+  "rerun_without_new_files": {
+    "run_id": "d8cba3dd",
+    "finished_at": "2026-12-29T18:57:28+00:00",
+    "gate_passed": true,
+    "failed_checks": 0,
+    "ingest_seconds": 2.8,
+    "total_seconds": 80.2
+  },
+  "earlier_full_run_seconds": 81.0,
+  "drug_event_package_code_match_rate": 0.1408,
+  "claims_icd10_2023_match_rate": 0.9688,
+  "bronze_rows_including_headers": {
+    "claims_institutional_raw": 667128,
+    "pde_raw": 525062,
+    "beneficiary_raw": 86928
+  }
+}

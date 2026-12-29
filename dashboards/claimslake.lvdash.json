@@ -1,0 +1,699 @@
+{
+ "datasets": [
+  {
+   "name": "pmpm",
+   "displayName": "pmpm",
+   "queryLines": [
+    "SELECT month, paid_pmpm FROM workspace.claimslake_dev_gold.claims_metrics ORDER BY month"
+   ]
+  },
+  {
+   "name": "service",
+   "displayName": "service",
+   "queryLines": [
+    "SELECT date_trunc('MONTH', service_date) AS month, claim_type, sum(paid) AS paid FROM workspace.claimslake_dev_gold.fct_claim GROUP BY ALL UNION ALL SELECT date_trunc('MONTH', service_date), 'pde', sum(paid) FROM workspace.claimslake_dev_gold.fct_drug_event GROUP BY ALL"
+   ]
+  },
+  {
+   "name": "restatement",
+   "displayName": "restatement",
+   "queryLines": [
+    "-- Q1b. Restatement triangle: paid for a service month as known N weeks after the month closed.\n-- Institutional claims count their change on arrival; drug events count when they arrive.\n-- A cell is blank when the data does not yet reach that far.\nWITH moves AS (\n  SELECT trunc(service_date, 'MM') AS month, arrival_week, paid_change AS amount\n  FROM workspace.claimslake_dev_gold.fct_claim_change\n  UNION ALL\n  SELECT trunc(service_date, 'MM'), arrival_week, paid FROM workspace.claimslake_dev_gold.fct_drug_event\n), horizon AS (\n  SELECT max(arrival_week) AS last_week FROM moves\n), months AS (\n  SELECT DISTINCT month FROM moves\n  WHERE month BETWEEN DATE'2022-01-01' AND DATE'2022-12-01'\n)\nSELECT m.month,\n  CASE WHEN date_add(last_day(m.month), 14) <= h.last_week THEN\n    sum(CASE WHEN v.arrival_week <= date_add(last_day(m.month), 14) THEN v.amount END) END\n    AS after_2_weeks,\n  CASE WHEN date_add(last_day(m.month), 28) <= h.last_week THEN\n    sum(CASE WHEN v.arrival_week <= date_add(last_day(m.month), 28) THEN v.amount END) END\n    AS after_4_weeks,\n  CASE WHEN date_add(last_day(m.month), 56) <= h.last_week THEN\n    sum(CASE WHEN v.arrival_week <= date_add(last_day(m.month), 56) THEN v.amount END) END\n    AS after_8_weeks,\n  sum(v.amount) AS latest\nFROM months m JOIN moves v ON v.month = m.month CROSS JOIN horizon h\nGROUP BY m.month, h.last_week\nORDER BY m.month"
+   ]
+  },
+  {
+   "name": "concentration",
+   "displayName": "concentration",
+   "queryLines": [
+    "-- Q4. Share of all paid that comes from the top 1%, 5% and 10% of members (synthetic).\nWITH member_paid AS (\n  SELECT member_id, sum(paid) AS paid FROM (\n    SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_claim\n    UNION ALL SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_drug_event)\n  GROUP BY member_id\n), ranked AS (\n  SELECT paid,\n         row_number() OVER (ORDER BY paid DESC, member_id) AS rnk,\n         count(*) OVER () AS members,\n         sum(paid) OVER () AS total\n  FROM member_paid\n)\nSELECT top_percent, max(members) AS members_with_spend,\n       count(*) AS members_in_group,\n       round(sum(paid) / max(total), 4) AS share_of_paid\nFROM ranked JOIN (SELECT explode(array(1, 5, 10, 20, 50)) AS top_percent)\n  ON rnk <= ceil(members * top_percent / 100)\nGROUP BY top_percent\nORDER BY top_percent"
+   ]
+  },
+  {
+   "name": "denials",
+   "displayName": "denials",
+   "queryLines": [
+    "SELECT * FROM (-- Q3. Denial rate by provider and by diagnosis group. DENIALS ARE INJECTED at random, so\n-- differences between providers are noise and say nothing about any real provider.\n-- Groups with fewer than 200 claims are not shown.\nSELECT 'provider' AS dimension, provider_number AS value, count(*) AS claims,\n       count_if(claim_status = 'DENIED') AS denied,\n       round(count_if(claim_status = 'DENIED') / count(*), 4) AS denial_rate\nFROM workspace.claimslake_dev_gold.fct_claim WHERE claim_status <> 'VOIDED'\nGROUP BY provider_number HAVING count(*) >= 200\nUNION ALL\nSELECT 'diagnosis_group', d.diagnosis_group, count(*),\n       count_if(f.claim_status = 'DENIED'),\n       round(count_if(f.claim_status = 'DENIED') / count(*), 4)\nFROM workspace.claimslake_dev_gold.fct_claim f JOIN workspace.claimslake_dev_gold.dim_diagnosis d USING (diagnosis_code)\nWHERE f.claim_status <> 'VOIDED'\nGROUP BY d.diagnosis_group HAVING count(*) >= 200\nORDER BY dimension, denial_rate DESC, value) WHERE dimension = 'provider' ORDER BY denial_rate DESC LIMIT 15"
+   ]
+  },
+  {
+   "name": "freshness",
+   "displayName": "freshness",
+   "queryLines": [
+    "SELECT max(arrival_week) AS last_arrival_week, max(finished_at) AS last_refresh FROM workspace.claimslake_dev_ops.file_audit CROSS JOIN (SELECT max(finished_at) AS finished_at FROM workspace.claimslake_dev_ops.pipeline_runs WHERE gate_passed)"
+   ]
+  },
+  {
+   "name": "rows",
+   "displayName": "rows",
+   "queryLines": [
+    "SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) FROM workspace.claimslake_dev_ops.file_audit GROUP BY arrival_week"
+   ]
+  },
+  {
+   "name": "rejects",
+   "displayName": "rejects",
+   "queryLines": [
+    "SELECT rule, sum(rows_failed) AS rows_failed FROM workspace.claimslake_dev_ops.dq_results WHERE run_at = (SELECT max(run_at) FROM workspace.claimslake_dev_ops.dq_results) GROUP BY rule"
+   ]
+  },
+  {
+   "name": "recon",
+   "displayName": "recon",
+   "queryLines": [
+    "SELECT layer, check_name, count_if(passed) AS passed, count_if(NOT passed) AS failed FROM workspace.claimslake_dev_ops.reconciliation GROUP BY ALL"
+   ]
+  },
+  {
+   "name": "duration",
+   "displayName": "duration",
+   "queryLines": [
+    "SELECT finished_at, failed_checks FROM workspace.claimslake_dev_ops.pipeline_runs ORDER BY finished_at"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "name": "finance",
+   "displayName": "Finance",
+   "layout": [
+    {
+     "widget": {
+      "name": "note_f",
+      "multilineTextboxSpec": {
+       "lines": [
+        "**Synthetic CMS data. Injected defects, denials, replacements and voids.** Not true of any real patient or provider."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "defs_f",
+      "multilineTextboxSpec": {
+       "lines": [
+        "Paid PMPM: institutional plus drug plan paid, divided by covered member-months. Denial rate: denied over non-voided claims. Readmission: see q5 SQL."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "pmpm",
+      "spec": {
+       "widgetType": "line",
+       "frame": {
+        "showTitle": true,
+        "title": "Paid per member per month"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "month",
+         "scale": {
+          "type": "temporal"
+         }
+        },
+        "y": {
+         "fieldName": "paid_pmpm",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "pmpm",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "month",
+           "expression": "`month`"
+          },
+          {
+           "name": "paid_pmpm",
+           "expression": "`paid_pmpm`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 4,
+      "width": 3,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "service",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Paid by service type"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "month",
+         "scale": {
+          "type": "temporal"
+         }
+        },
+        "y": {
+         "fieldName": "paid",
+         "scale": {
+          "type": "quantitative"
+         }
+        },
+        "color": {
+         "fieldName": "claim_type",
+         "scale": {
+          "type": "categorical"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "service",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "month",
+           "expression": "`month`"
+          },
+          {
+           "name": "claim_type",
+           "expression": "`claim_type`"
+          },
+          {
+           "name": "paid",
+           "expression": "`paid`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 3,
+      "y": 4,
+      "width": 3,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "restatement",
+      "spec": {
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Restatement by weeks after month end"
+       },
+       "version": 1,
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "month"
+         },
+         {
+          "fieldName": "after_2_weeks"
+         },
+         {
+          "fieldName": "after_4_weeks"
+         },
+         {
+          "fieldName": "after_8_weeks"
+         },
+         {
+          "fieldName": "latest"
+         }
+        ]
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "restatement",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "month",
+           "expression": "`month`"
+          },
+          {
+           "name": "after_2_weeks",
+           "expression": "`after_2_weeks`"
+          },
+          {
+           "name": "after_4_weeks",
+           "expression": "`after_4_weeks`"
+          },
+          {
+           "name": "after_8_weeks",
+           "expression": "`after_8_weeks`"
+          },
+          {
+           "name": "latest",
+           "expression": "`latest`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 10,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "concentration",
+      "spec": {
+       "widgetType": "line",
+       "frame": {
+        "showTitle": true,
+        "title": "Spend concentration"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "top_percent",
+         "scale": {
+          "type": "categorical"
+         }
+        },
+        "y": {
+         "fieldName": "share_of_paid",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "concentration",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "top_percent",
+           "expression": "`top_percent`"
+          },
+          {
+           "name": "share_of_paid",
+           "expression": "`share_of_paid`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 16,
+      "width": 3,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "denials",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Denial rate by provider (injected, 200+ claims)"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "value",
+         "scale": {
+          "type": "categorical"
+         }
+        },
+        "y": {
+         "fieldName": "denial_rate",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "denials",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "value",
+           "expression": "`value`"
+          },
+          {
+           "name": "denial_rate",
+           "expression": "`denial_rate`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 3,
+      "y": 16,
+      "width": 3,
+      "height": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "operations",
+   "displayName": "Data operations",
+   "layout": [
+    {
+     "widget": {
+      "name": "note_o",
+      "multilineTextboxSpec": {
+       "lines": [
+        "**Synthetic CMS data. Injected defects, denials, replacements and voids.** Not true of any real patient or provider."
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "freshness",
+      "spec": {
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Freshness"
+       },
+       "version": 1,
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "last_arrival_week"
+         },
+         {
+          "fieldName": "last_refresh"
+         }
+        ]
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "freshness",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "last_arrival_week",
+           "expression": "`last_arrival_week`"
+          },
+          {
+           "name": "last_refresh",
+           "expression": "`last_refresh`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 3
+     }
+    },
+    {
+     "widget": {
+      "name": "rows",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Records loaded, rejected, duplicate"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "arrival_week",
+         "scale": {
+          "type": "temporal"
+         }
+        },
+        "y": {
+         "fieldName": "records",
+         "scale": {
+          "type": "quantitative"
+         }
+        },
+        "color": {
+         "fieldName": "outcome",
+         "scale": {
+          "type": "categorical"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "rows",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "arrival_week",
+           "expression": "`arrival_week`"
+          },
+          {
+           "name": "outcome",
+           "expression": "`outcome`"
+          },
+          {
+           "name": "records",
+           "expression": "`records`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 5,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "rejects",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Rejects by reason"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "rule",
+         "scale": {
+          "type": "categorical"
+         }
+        },
+        "y": {
+         "fieldName": "rows_failed",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "rejects",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "rule",
+           "expression": "`rule`"
+          },
+          {
+           "name": "rows_failed",
+           "expression": "`rows_failed`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 11,
+      "width": 3,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "recon",
+      "spec": {
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Reconciliation"
+       },
+       "version": 1,
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "layer"
+         },
+         {
+          "fieldName": "check_name"
+         },
+         {
+          "fieldName": "passed"
+         },
+         {
+          "fieldName": "failed"
+         }
+        ]
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "recon",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "layer",
+           "expression": "`layer`"
+          },
+          {
+           "name": "check_name",
+           "expression": "`check_name`"
+          },
+          {
+           "name": "passed",
+           "expression": "`passed`"
+          },
+          {
+           "name": "failed",
+           "expression": "`failed`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 3,
+      "y": 11,
+      "width": 3,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "duration",
+      "spec": {
+       "widgetType": "line",
+       "frame": {
+        "showTitle": true,
+        "title": "Failed checks per run"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "finished_at",
+         "scale": {
+          "type": "temporal"
+         }
+        },
+        "y": {
+         "fieldName": "failed_checks",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "duration",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "finished_at",
+           "expression": "`finished_at`"
+          },
+          {
+           "name": "failed_checks",
+           "expression": "`failed_checks`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 17,
+      "width": 6,
+      "height": 5
+     }
+    }
+   ]
+  }
+ ]
+}

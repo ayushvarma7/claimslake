@@ -1,0 +1,17 @@
+dimension,value,claim_versions,rejected_paid
+file,outpatient/2021-12-27/outpatient_2021-12-27.txt,5301,9398915.75
+file,inpatient/2021-12-27/inpatient_2021-12-27.txt,534,2374110.48
+file,pde/2021-12-27/pde_2021-12-27.txt,3719,404757.19
+file,inpatient/2023-01-02/inpatient_2023-01-02.txt,2,121927.31
+file,inpatient/2023-02-20/inpatient_2023-02-20.txt,2,105853.03
+file,inpatient/2022-08-29/inpatient_2022-08-29.txt,4,93971.83
+file,inpatient/2022-03-14/inpatient_2022-03-14.txt,1,74642.19
+file,outpatient/2022-07-11/outpatient_2022-07-11.txt,20,63178.11
+file,outpatient/2022-04-11/outpatient_2022-04-11.txt,19,58835.73
+file,outpatient/2022-05-30/outpatient_2022-05-30.txt,23,58010.95
+rule,MALFORMED_DATE,1761,2770471.41
+rule,CONFLICTING_KEY,2349,2751067.21
+rule,DISCHARGE_BEFORE_ADMISSION,1318,2606881.18
+rule,NEGATIVE_CHARGE,2349,2539125.23
+rule,UNKNOWN_BENEFICIARY,2349,2487696.74
+rule,MALFORMED_FIELD_COUNT,1763,1655976.92

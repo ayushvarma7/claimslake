@@ -1,0 +1,7 @@
+query,layout,rows,files_read,table_files,size_of_files_read,median_seconds
+one_member_history,unclustered,4168360,14,14,124584879,0.1589
+one_month_by_type,unclustered,4168360,14,14,124584879,0.1307
+quarter_top_providers,unclustered,4168360,14,14,124584879,0.1609
+one_member_history,liquid_clustered,4168360,4,14,27224776,0.1168
+one_month_by_type,liquid_clustered,4168360,5,14,33680214,0.1191
+quarter_top_providers,liquid_clustered,4168360,5,14,33240617,0.1334

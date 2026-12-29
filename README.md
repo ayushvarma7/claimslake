@@ -1,3 +1,62 @@
 # ClaimsLake
 
-A healthcare claims lakehouse on synthetic Medicare data. Work in progress; see `docs/plan.md`.
+A payer receives claim files every week; some are late, duplicated or malformed, and some claims are later corrected or cancelled. Finance needs a paid amount it can trust, and operations needs to know which files failed and why. ClaimsLake turns weekly files into reconciled tables where every rejected record has a reason and every dollar ties back to a file.
+
+**Data is synthetic** (CMS synthetic Medicare claims). Defects, denials, replacements and voids are **injected** by `generator/`. Nothing here is true of real patients or providers.
+
+**Status:** all results below were measured on **local Spark 3.5 and Delta**, not Databricks. The Databricks pipeline, job, masks, dashboard and CI are written but have not been run (`docs/needs-human.md`).
+
+Architecture and job order: [docs/architecture.md](docs/architecture.md).
+
+## Results (measured, local)
+
+| Measure | Value | Source |
+|---|---|---|
+| Records in weekly files | 1,191,925 in 265 deliveries | `results/drills.json` |
+| Gold paid against expected, all three sources | difference 0.00 | `results/defect_scores.json` |
+| Injected defects (7 types) | precision 1.0, recall 1.0 | `results/defect_scores.json` |
+| Claims in gold | 416,836, plus 510,880 drug events | `results/defect_scores.json` |
+| Full run on a laptop | 75 to 81 s | `results/run_times.json` |
+| Failure drills | 9 of 9 passed | `results/drills.md` |
+| Layout test, 4.17M rows | files read 14 to 4 or 5 | `results/benchmark_summary.csv` |
+| Drug events with a known package code | 14.1% | `results/run_times.json` |
+| Claims with a 2023 ICD-10 diagnosis code | 96.9% | `results/run_times.json` |
+
+The perfect defect scores reflect rules written for the defect types that were injected. They show nothing is lost or misclassified, not that unknown kinds of error would be caught.
+
+## Run it
+
+Needs Python 3.12, Java 11 or 17, about 2 GB of disk.
+
+```bash
+make setup
+```
+```bash
+make download
+```
+```bash
+make generate
+```
+```bash
+make run
+```
+```bash
+make score drills analysis test
+```
+
+## Data
+- CMS Synthetic Medicare Enrollment, Fee-for-Service Claims and Prescription Drug Event files. Released for public use; not for conclusions about real beneficiaries.
+- openFDA NDC directory, CC0.
+- ICD-10-CM 2023 code descriptions, CMS.
+
+## Five decisions
+1. Bronze keeps raw text, so truncated records are seen.
+2. A claim is accepted or rejected whole.
+3. The current version is the highest version number, recomputed, not applied as CDC.
+4. Gold is published only when reconciliation passes.
+5. Header amounts live only at claim grain.
+
+Details: [decision log](docs/decision-log.md), [data dictionary](docs/data-dictionary.md), [metrics](docs/metric-definitions.md), [runbook](docs/runbook.md), [findings](analysis/findings_memo.md).
+
+## Next
+Run on Databricks Free Edition, capture dashboard screenshots and lineage, record the demo, then add carrier claims.
