@@ -1,0 +1,28 @@
+# Declarative Automation Bundle. The workspace host comes from your CLI profile, never from here.
+bundle:
+  name: claimslake
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse for the dashboard (pass with --var or BUNDLE_VAR_warehouse_id)
+
+artifacts:
+  claimslake_wheel:
+    type: whl
+    build: python -m build --wheel
+    path: .
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      prefix: claimslake_dev
+  demo:
+    variables:
+      prefix: claimslake_demo

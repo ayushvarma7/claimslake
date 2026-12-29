@@ -1,0 +1,94 @@
+resources:
+  jobs:
+    weekly:
+      name: claimslake-weekly-${bundle.target}
+      max_concurrent_runs: 1
+      # Alerts: add your address in the UI, or here from a variable. No emails in the repo.
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 3600
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: check_landing
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          environment_key: default
+          python_wheel_task:
+            package_name: claimslake
+            entry_point: claimslake
+            parameters:
+              - "check_landing"
+              - "--landing"
+              - "/Volumes/${var.catalog}/${resources.schemas.bronze.name}/files/landing"
+              - "--silver"
+              - "${var.catalog}.${resources.schemas.silver.name}"
+              - "--candidate"
+              - "${var.catalog}.${resources.schemas.candidate.name}"
+              - "--published"
+              - "${var.catalog}.${resources.schemas.gold.name}"
+              - "--ops"
+              - "${var.catalog}.${resources.schemas.ops.name}"
+        - task_key: run_pipeline
+          depends_on:
+            - task_key: check_landing
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.claims.id}
+        - task_key: reconcile
+          depends_on:
+            - task_key: run_pipeline
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          environment_key: default
+          python_wheel_task:
+            package_name: claimslake
+            entry_point: claimslake
+            parameters:
+              - "reconcile"
+              - "--landing"
+              - "/Volumes/${var.catalog}/${resources.schemas.bronze.name}/files/landing"
+              - "--silver"
+              - "${var.catalog}.${resources.schemas.silver.name}"
+              - "--candidate"
+              - "${var.catalog}.${resources.schemas.candidate.name}"
+              - "--published"
+              - "${var.catalog}.${resources.schemas.gold.name}"
+              - "--ops"
+              - "${var.catalog}.${resources.schemas.ops.name}"
+        - task_key: publish_gate
+          depends_on:
+            - task_key: reconcile
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          environment_key: default
+          python_wheel_task:
+            package_name: claimslake
+            entry_point: claimslake
+            parameters:
+              - "publish_gate"
+              - "--landing"
+              - "/Volumes/${var.catalog}/${resources.schemas.bronze.name}/files/landing"
+              - "--silver"
+              - "${var.catalog}.${resources.schemas.silver.name}"
+              - "--candidate"
+              - "${var.catalog}.${resources.schemas.candidate.name}"
+              - "--published"
+              - "${var.catalog}.${resources.schemas.gold.name}"
+              - "--ops"
+              - "${var.catalog}.${resources.schemas.ops.name}"
+        - task_key: refresh_dashboard
+          depends_on:
+            - task_key: publish_gate
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          dashboard_task:
+            dashboard_id: ${resources.dashboards.claims.id}
+            warehouse_id: ${var.warehouse_id}

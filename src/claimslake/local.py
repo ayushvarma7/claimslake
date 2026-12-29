@@ -132,7 +132,8 @@ def build(spark: SparkSession, work: Path, landing: Path, raw: Path) -> bool:
     checks = rec.delivery_checks(read(spark, work, "ops", "file_audit")).unionByName(
         rec.gold_checks(silver, gold))
     write(checks, work, "ops", "reconciliation")
-    write(rec.dq_results(records), work, "ops", "dq_results")
+    write(rec.dq_results(records).withColumn("run_at", F.current_timestamp()), work, "ops",
+          "dq_results")
 
     passed = read(spark, work, "ops", "reconciliation").filter("NOT passed").count() == 0
     if passed:
@@ -143,16 +144,16 @@ def build(spark: SparkSession, work: Path, landing: Path, raw: Path) -> bool:
 
 def run(spark: SparkSession, landing: Path, work: Path, raw: Path = RAW) -> dict[str, object]:
     run_id, start = uuid.uuid4().hex[:8], time.time()
-    started = datetime.now(UTC)
     ingest(spark, landing, work, run_id)
     ingested = time.time()
     passed = build(spark, work, landing, raw)
-    info = {"run_id": run_id, "started_at": started.isoformat(timespec="seconds"),
-            "ingest_seconds": round(ingested - start, 1),
-            "total_seconds": round(time.time() - start, 1), "gate_passed": passed}
+    failed = read(spark, work, "ops", "reconciliation").filter("NOT passed").count()
+    info = {"run_id": run_id, "finished_at": datetime.now(UTC), "gate_passed": passed,
+            "failed_checks": failed, "ingest_seconds": round(ingested - start, 1),
+            "total_seconds": round(time.time() - start, 1)}
     (spark.createDataFrame([info]).write.format("delta").mode("append")
-     .save(str(work / "ops" / "pipeline_runs")))
-    return info
+     .option("mergeSchema", "true").save(str(work / "ops" / "pipeline_runs")))
+    return {**info, "finished_at": info["finished_at"].isoformat(timespec="seconds")}
 
 
 def gold_hash(spark: SparkSession, work: Path, exclude: tuple[str, ...] = ()) -> str:

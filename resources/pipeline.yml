@@ -1,0 +1,43 @@
+variables:
+  prefix:
+    description: schema prefix for the target
+
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: ${var.prefix}_bronze
+    silver:
+      catalog_name: ${var.catalog}
+      name: ${var.prefix}_silver
+    candidate:
+      catalog_name: ${var.catalog}
+      name: ${var.prefix}_candidate
+    gold:
+      catalog_name: ${var.catalog}
+      name: ${var.prefix}_gold
+    ops:
+      catalog_name: ${var.catalog}
+      name: ${var.prefix}_ops
+  volumes:
+    files:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: files
+
+  pipelines:
+    claims:
+      name: claimslake-${bundle.target}
+      serverless: true
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.silver.name}
+      libraries:
+        - notebook:
+            path: ../src/claimslake/pipelines/claims_pipeline.py
+      configuration:
+        claimslake.src: ${workspace.file_path}/src
+        claimslake.landing: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/files/landing
+        claimslake.reference_path: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/files/reference
+        claimslake.bronze_schema: ${resources.schemas.bronze.name}
+        claimslake.silver_schema: ${resources.schemas.silver.name}
+        claimslake.candidate_schema: ${resources.schemas.candidate.name}
