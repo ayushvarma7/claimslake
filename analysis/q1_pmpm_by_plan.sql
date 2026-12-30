@@ -1,4 +1,4 @@
--- Q1a. Paid per member per month, by service month and drug plan. Synthetic data.
+-- Q1a. Paid per member per month, by service month and drug plan.
 -- Voided claims carry paid 0. A member with no Part D plan that month is plan NONE.
 WITH paid AS (
   SELECT member_id, trunc(service_date, 'MM') AS month, paid FROM ${gold}.fct_claim

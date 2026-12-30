@@ -1,6 +1,6 @@
 # Data dictionary
 
-All data is synthetic. Defects, denials, replacements and voids are injected.
+Defects, denials, replacements and voids are injected.
 
 ## Silver
 | Table | Grain | Notes |

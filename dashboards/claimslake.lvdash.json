@@ -25,7 +25,7 @@
    "name": "concentration",
    "displayName": "concentration",
    "queryLines": [
-    "-- Q4. Share of all paid that comes from the top 1%, 5% and 10% of members (synthetic).\nWITH member_paid AS (\n  SELECT member_id, sum(paid) AS paid FROM (\n    SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_claim\n    UNION ALL SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_drug_event)\n  GROUP BY member_id\n), ranked AS (\n  SELECT paid,\n         row_number() OVER (ORDER BY paid DESC, member_id) AS rnk,\n         count(*) OVER () AS members,\n         sum(paid) OVER () AS total\n  FROM member_paid\n)\nSELECT top_percent, max(members) AS members_with_spend,\n       count(*) AS members_in_group,\n       round(sum(paid) / max(total), 4) AS share_of_paid\nFROM ranked JOIN (SELECT explode(array(1, 5, 10, 20, 50)) AS top_percent)\n  ON rnk <= ceil(members * top_percent / 100)\nGROUP BY top_percent\nORDER BY top_percent"
+    "-- Q4. Share of all paid that comes from the top 1%, 5% and 10% of members.\nWITH member_paid AS (\n  SELECT member_id, sum(paid) AS paid FROM (\n    SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_claim\n    UNION ALL SELECT member_id, paid FROM workspace.claimslake_dev_gold.fct_drug_event)\n  GROUP BY member_id\n), ranked AS (\n  SELECT paid,\n         row_number() OVER (ORDER BY paid DESC, member_id) AS rnk,\n         count(*) OVER () AS members,\n         sum(paid) OVER () AS total\n  FROM member_paid\n)\nSELECT top_percent, max(members) AS members_with_spend,\n       count(*) AS members_in_group,\n       round(sum(paid) / max(total), 4) AS share_of_paid\nFROM ranked JOIN (SELECT explode(array(1, 5, 10, 20, 50)) AS top_percent)\n  ON rnk <= ceil(members * top_percent / 100)\nGROUP BY top_percent\nORDER BY top_percent"
    ]
   },
   {
@@ -81,7 +81,7 @@
       "name": "note_f",
       "multilineTextboxSpec": {
        "lines": [
-        "**Synthetic CMS data. Injected defects, denials, replacements and voids.** Not true of any real patient or provider."
+        "**Defects, denials, replacements and voids are injected.**"
        ]
       }
      },
@@ -406,7 +406,7 @@
       "name": "note_o",
       "multilineTextboxSpec": {
        "lines": [
-        "**Synthetic CMS data. Injected defects, denials, replacements and voids.** Not true of any real patient or provider."
+        "**Defects, denials, replacements and voids are injected.**"
        ]
       }
      },

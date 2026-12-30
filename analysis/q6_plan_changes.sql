@@ -1,5 +1,5 @@
 -- Q6. Members changing drug plan each year, and drug paid per member-month in the six months
--- before and after the change. Observational and synthetic: no effect of the plan is implied.
+-- before and after the change. Observational: no effect of the plan is implied.
 WITH changes AS (
   SELECT member_id, valid_from AS changed_on,
          lag(plan_id) OVER (PARTITION BY member_id ORDER BY valid_from) AS old_plan, plan_id

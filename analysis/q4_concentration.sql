@@ -1,4 +1,4 @@
--- Q4. Share of all paid that comes from the top 1%, 5% and 10% of members (synthetic).
+-- Q4. Share of all paid that comes from the top 1%, 5% and 10% of members.
 WITH member_paid AS (
   SELECT member_id, sum(paid) AS paid FROM (
     SELECT member_id, paid FROM ${gold}.fct_claim

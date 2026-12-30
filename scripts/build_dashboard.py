@@ -9,8 +9,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTE = ("**Synthetic CMS data. Injected defects, denials, replacements and voids.** "
-        "Not true of any real patient or provider.")
+NOTE = ("**Defects, denials, replacements and voids are injected.**")
 DEFINITIONS = ("Paid PMPM: institutional plus drug plan paid, divided by covered member-months. "
                "Denial rate: denied over non-voided claims. Readmission: see q5 SQL.")
 
