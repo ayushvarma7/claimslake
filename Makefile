@@ -1,4 +1,5 @@
 PY=.venv/bin/python
+.PHONY: setup download profile generate lint test run score drills analysis benchmark dashboard-check
 
 setup:
 	python3.12 -m venv .venv && $(PY) -m pip install -e ".[dev]"
@@ -22,3 +23,5 @@ analysis:
 	$(PY) scripts/run_analysis.py
 benchmark:
 	$(PY) scripts/benchmark.py
+dashboard-check:
+	PYTHONPATH=. $(PY) scripts/check_dashboard_sql.py

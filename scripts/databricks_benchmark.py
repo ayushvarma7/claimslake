@@ -1,5 +1,6 @@
 """Layout benchmark on a SQL warehouse: unclustered against liquid clustering on a scaled fct_claim.
 
+Both tables are compacted to the same target file size and their total file counts recorded.
 Result caching is defeated with a non-deterministic filter. Files and bytes read come from the
 query history. Writes results/databricks_benchmark.csv and drops its scratch schema.
 
@@ -14,7 +15,7 @@ import time
 
 from databricks_drills import ROOT, api, sql
 
-SCALE, RUNS = 10, 5
+SCALE, RUNS, FILE_SIZE = 10, 5, "8mb"
 NOCACHE = "rand() >= 0"
 
 
@@ -56,7 +57,15 @@ def main() -> None:
             f"FROM ({scaled})")
     sql(wh, f"CREATE OR REPLACE TABLE {bench}.clustered CLUSTER BY (service_date, member_id) "
             f"AS SELECT * FROM {bench}.plain")
-    sql(wh, f"OPTIMIZE {bench}.clustered")
+    # Same target file size and compaction on both, so the only difference is the sort order.
+    files: dict[str, int] = {}
+    for layout in ("plain", "clustered"):
+        sql(wh, f"ALTER TABLE {bench}.{layout} SET TBLPROPERTIES "
+                f"('delta.targetFileSize' = '{FILE_SIZE}')")
+        sql(wh, f"OPTIMIZE {bench}.{layout}")
+        detail = sql(wh, f"DESCRIBE DETAIL {bench}.{layout}")  # column 9 is numFiles
+        files[layout] = int(detail[0][9])
+    print("TOTAL FILES", files, flush=True)
     member = sql(wh, f"SELECT min(member_id) FROM {bench}.plain")[0][0]
     queries = {
         "one_member_history": f"SELECT * FROM {{t}} WHERE member_id = '{member}' AND {NOCACHE}",
@@ -71,7 +80,8 @@ def main() -> None:
         for name, query in queries.items():
             for layout in ("plain", "clustered"):
                 result = timed(wh, query.format(t=f"{bench}.{layout}"))
-                rows.append({"query": name, "layout": layout, "run": run, **result})
+                rows.append({"query": name, "layout": layout, "run": run,
+                             "total_files": files[layout], **result})
                 print(rows[-1], flush=True)
     out = ROOT / "results" / "databricks_benchmark.csv"
     with out.open("w", newline="") as fh:
