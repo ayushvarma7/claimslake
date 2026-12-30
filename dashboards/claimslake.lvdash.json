@@ -46,7 +46,7 @@
    "name": "rows",
    "displayName": "rows",
    "queryLines": [
-    "SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) FROM workspace.claimslake_dev_ops.file_audit WHERE arrival_week > (SELECT min(arrival_week) FROM workspace.claimslake_dev_ops.file_audit) GROUP BY arrival_week"
+    "SELECT arrival_week, stack(4, 'loaded', sum(accepted), 'rejected', sum(quarantined), 'duplicate', sum(duplicates), 'superseded', sum(superseded)) AS (outcome, records) FROM workspace.claimslake_dev_ops.file_audit WHERE arrival_week > (SELECT min(arrival_week) FROM workspace.claimslake_dev_ops.file_audit) GROUP BY arrival_week"
    ]
   },
   {
