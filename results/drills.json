@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "engine": "local Spark, not Databricks",
   "results": [
     {
@@ -82,7 +82,7 @@
       "drill": "late file is correct after catch-up",
       "passed": true,
       "detail": {
-        "recovery_seconds": 77.8,
+        "recovery_seconds": 91.8,
         "compared_without": [
           "arrival_week",
           "days_late",

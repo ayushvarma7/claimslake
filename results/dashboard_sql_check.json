@@ -1,16 +1,20 @@
 {
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "engine": "local Spark, not Databricks",
   "rows": {
-    "pmpm": 98,
+    "pmpm": 96,
     "service": 292,
     "restatement": 12,
     "concentration": 5,
     "denials": 15,
     "freshness": 1,
-    "rows": 210,
+    "rows": 276,
     "rejects": 8,
     "recon": 8,
-    "duration": 2
+    "diagnosis": 15,
+    "drugs": 15,
+    "stays": 15,
+    "ages": 8,
+    "duration": 1
   }
 }

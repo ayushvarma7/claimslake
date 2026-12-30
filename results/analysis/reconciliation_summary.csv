@@ -1,9 +1,9 @@
 layer,check_name,passed,count
-bronze,distinct_claims,True,265
-bronze,paid_sum,True,265
-bronze,row_count,True,265
-gold,member_key_exists,True,1
+bronze,distinct_claims,True,263
+bronze,paid_sum,True,263
+bronze,row_count,True,263
+gold,member_version_found,True,2
+gold,no_claim_lost,True,1
 gold,paid_total,True,2
 gold,row_count,True,2
 gold,unique_key,True,8
-silver,every_record_accounted,True,265

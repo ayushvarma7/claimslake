@@ -1,6 +1,6 @@
 # Failure drills (local Spark, not Databricks)
 
-Run 2026-12-29.
+Run 2026-12-30.
 
 | Drill | Result | Detail |
 |---|---|---|
@@ -12,4 +12,4 @@ Run 2026-12-29.
 | redelivered file changes nothing in gold | pass | `{"file": "outpatient_2022-01-03.txt", "rows_redelivered": 1734}` |
 | corrupted control total fails the gate and leaves published gold unchanged | pass | `{"failed_checks": [{"delivery": "inpatient/2022-01-03/inpatient_2022-01-03.txt", "check_name": "paid_sum", "expected": "371952.19", "actual": "371852.19"}]}` |
 | withheld file raises a freshness alert | pass | `{"missing": ["pde/pde_2023-01-02.txt"]}` |
-| late file is correct after catch-up | pass | `{"recovery_seconds": 77.8, "compared_without": ["arrival_week", "days_late", "effective_paid", "paid_change", "is_first_arrival"]}` |
+| late file is correct after catch-up | pass | `{"recovery_seconds": 91.8, "compared_without": ["arrival_week", "days_late", "effective_paid", "paid_change", "is_first_arrival"]}` |
