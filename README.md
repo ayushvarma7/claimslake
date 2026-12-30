@@ -2,9 +2,7 @@
 
 A payer receives claim files every week; some are late, duplicated or malformed, and some claims are later corrected or cancelled. Finance needs a paid amount it can trust, and operations needs to know which files failed and why. ClaimsLake turns weekly files into reconciled tables where every rejected record has a reason and every dollar ties back to a file.
 
-**Data is synthetic** (CMS synthetic Medicare claims). Defects, denials, replacements and voids are **injected** by `generator/`. Nothing here is true of real patients or providers.
-
-**Status:** all results below were measured on **local Spark 3.5 and Delta**, not Databricks. The Databricks pipeline, job, masks, dashboard and CI are written but have not been run (`docs/needs-human.md`).
+**Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). Timings, drills and benchmark below are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, dashboard screenshots, deploy from GitHub Actions (`docs/needs-human.md`).
 
 Architecture and job order: [docs/architecture.md](docs/architecture.md).
 
@@ -45,7 +43,7 @@ make score drills analysis test
 ```
 
 ## Data
-- CMS Synthetic Medicare Enrollment, Fee-for-Service Claims and Prescription Drug Event files. Released for public use; not for conclusions about real beneficiaries.
+- CMS Synthetic Medicare Enrollment, Fee-for-Service Claims and Prescription Drug Event files. Released for public use. The claims are synthetic, and defects, denials, replacements and voids are injected by `generator/`.
 - openFDA NDC directory, CC0.
 - ICD-10-CM 2023 code descriptions, CMS.
 

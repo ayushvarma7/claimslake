@@ -1,6 +1,13 @@
 # Steps only you can do
 
-Nothing below has been run. Each related check is pending, not passed.
+Done on 2026-12-30: account, CLI login, capability probe, bundle deploy (dev), data upload, job run, masks, metric view. What is left:
+
+- Create groups `claims_steward` and `claims_analyst`, add yourself to steward, run `governance/masks.sql`, and query as each.
+- Open the dashboard, check both pages render, screenshot them into `docs/img/`; take the lineage screenshot.
+- On a dev target, build the dashboard with your schema prefix (`scripts/build_dashboard.py --prefix ...`) before deploying.
+- Kill-task and withheld-file drills on Databricks, the benchmark on serverless, GitHub Actions deploy secrets, demo.
+
+The full original steps follow.
 
 ## 1. Databricks account and login
 1. Sign up for Databricks Free Edition: https://www.databricks.com/learn/free-edition
