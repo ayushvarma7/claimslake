@@ -2,9 +2,20 @@
 
 A payer receives claim files every week; some are late, duplicated or malformed, and some claims are later corrected or cancelled. Finance needs a paid amount it can trust, and operations needs to know which files failed and why. ClaimsLake turns weekly files into reconciled tables where every rejected record has a reason and every dollar ties back to a file.
 
-**Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). Timings, drills and benchmark below are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, dashboard screenshots, deploy from GitHub Actions (`docs/needs-human.md`).
+**Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). Timings, drills and benchmark below are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, deploy from GitHub Actions (`docs/needs-human.md`).
 
 Architecture and job order: [docs/architecture.md](docs/architecture.md).
+
+## Screenshots (Databricks)
+
+| Finance | Data operations |
+|---|---|
+| ![Finance page](docs/img/dashboard_finance.png) | ![Data operations page](docs/img/dashboard_operations.png) |
+| ![Diagnoses and stays](docs/img/dashboard_clinical.png) | ![Pharmacy and members](docs/img/dashboard_pharmacy.png) |
+
+![Job run](docs/img/job_run.png)
+![Pipeline](docs/img/pipeline.png)
+![Lineage of fct_claim](docs/img/lineage_graph.png)
 
 ## Results (measured, local)
 
