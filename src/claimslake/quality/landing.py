@@ -18,7 +18,8 @@ def check_landing(landing: Path, as_of: date | None = None,
     controls = read_controls(landing)
     schedule = json.loads((landing / "_schedule" / "expected_files.json").read_text())
     arrived = {(c["source"], c["file_name"]) for c in controls}
-    as_of = as_of or max(date.fromisoformat(c["arrival_week"]) for c in controls)
+    # Today, not the newest arrival: a sender that stops sending must still become overdue.
+    as_of = as_of or date.today()
     missing = [
         f"{s['source']}/{s['file_name']}" for s in schedule
         if (s["source"], s["file_name"]) not in arrived

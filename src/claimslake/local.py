@@ -98,8 +98,10 @@ def reference(spark: SparkSession, raw: Path) -> tuple[DataFrame, DataFrame]:
 
 def build(spark: SparkSession, work: Path, landing: Path, raw: Path) -> bool:
     """Silver, candidate gold, checks. Returns True if the gate passed and gold was published."""
-    bene = model.beneficiaries(read(spark, work, "bronze", "beneficiary_raw"))
-    write(bene, work, "silver", "beneficiary")
+    write(model.beneficiary_records(read(spark, work, "bronze", "beneficiary_raw")),
+          work, "silver", "beneficiary_records")
+    bene_records = read(spark, work, "silver", "beneficiary_records")
+    write(model.beneficiaries(bene_records), work, "silver", "beneficiary")
     bene = read(spark, work, "silver", "beneficiary")
     members = bene.select(F.col("BENE_ID").alias("member_id"))
     inst = model.institutional_records(
@@ -110,7 +112,7 @@ def build(spark: SparkSession, work: Path, landing: Path, raw: Path) -> bool:
     inst = read(spark, work, "silver", "records_institutional")
     pde = read(spark, work, "silver", "records_pde")
 
-    silver = model.silver(inst, pde, bene)
+    silver = model.silver(inst, pde, bene_records)
     for name, df in silver.items():
         write(df, work, "silver", name)
     silver = {n: read(spark, work, "silver", n) for n in silver}
@@ -130,9 +132,11 @@ def build(spark: SparkSession, work: Path, landing: Path, raw: Path) -> bool:
          for c in read_controls(landing)], rec.CONTROL_SCHEMA))
     write(rec.file_audit(records, control), work, "ops", "file_audit")
     checks = rec.delivery_checks(read(spark, work, "ops", "file_audit")).unionByName(
-        rec.gold_checks(silver, gold))
+        rec.gold_checks(records, gold))
     write(checks, work, "ops", "reconciliation")
-    write(rec.dq_results(records).withColumn("run_at", F.current_timestamp()), work, "ops",
+    quality = records.select("source", "reasons", "disposition").unionByName(
+        bene_records.select("source", "reasons", "disposition"))
+    write(rec.dq_results(quality).withColumn("run_at", F.current_timestamp()), work, "ops",
           "dq_results")
 
     passed = read(spark, work, "ops", "reconciliation").filter("NOT passed").count() == 0

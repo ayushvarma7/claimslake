@@ -39,8 +39,9 @@ def datasets(s: dict[str, str]) -> dict[str, str]:
                       f"max(finished_at) AS last_refresh FROM {o}.file_audit CROSS JOIN "
                       f"(SELECT max(finished_at) AS finished_at FROM {o}.pipeline_runs "
                       "WHERE gate_passed)"),
-        "rows": (f"SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', "
-                 f"sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) "
+        "rows": (f"SELECT arrival_week, stack(4, 'loaded', sum(accepted), 'rejected', "
+                 f"sum(quarantined), 'duplicate', sum(duplicates), 'superseded', sum(superseded)) "
+                 f"AS (outcome, records) "
                  f"FROM {o}.file_audit WHERE arrival_week > "
                  f"(SELECT min(arrival_week) FROM {o}.file_audit) GROUP BY arrival_week"),
         "rejects": f"SELECT rule, sum(rows_failed) AS rows_failed FROM {o}.dq_results "

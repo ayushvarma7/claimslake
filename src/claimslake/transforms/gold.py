@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pyspark.sql import Column, DataFrame
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from claimslake.schema import HISTORY_WEEK
@@ -81,8 +81,8 @@ def fct_member_month(months: DataFrame, members: DataFrame) -> DataFrame:
         F.coalesce("plan_id", F.lit("NONE")).alias("plan_id"))
 
 
-def dim_date(sample: DataFrame) -> DataFrame:
-    days = sample.sparkSession.sql(
+def dim_date(spark: SparkSession) -> DataFrame:
+    days = spark.sql(
         "SELECT explode(sequence(DATE'2015-01-01', DATE'2025-12-31', INTERVAL 1 DAY)) AS date")
     return days.select(
         "date", F.year("date").alias("year"), F.month("date").alias("month_no"),

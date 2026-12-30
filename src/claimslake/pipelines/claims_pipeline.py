@@ -41,9 +41,14 @@ def members():
     return dlt.read(f"{SILVER}.beneficiary").select(F.col("BENE_ID").alias("member_id"))
 
 
+@dlt.table(name=f"{SILVER}.beneficiary_records")
+def beneficiary_records():
+    return model.beneficiary_records(dlt.read(f"{BRONZE}.beneficiary_raw"))
+
+
 @dlt.table(name=f"{SILVER}.beneficiary")
 def beneficiary():
-    return model.beneficiaries(dlt.read(f"{BRONZE}.beneficiary_raw"))
+    return model.beneficiaries(dlt.read(f"{SILVER}.beneficiary_records"))
 
 
 @dlt.table(name=f"{SILVER}.records_institutional")
@@ -61,7 +66,8 @@ def records_pde():
 
 def silver_frames():
     return model.silver(dlt.read(f"{SILVER}.records_institutional"),
-                        dlt.read(f"{SILVER}.records_pde"), dlt.read(f"{SILVER}.beneficiary"))
+                        dlt.read(f"{SILVER}.records_pde"),
+                        dlt.read(f"{SILVER}.beneficiary_records"))
 
 
 SILVER_TABLES = ["claim_version", "claim_header", "claim_line", "drug_event", "member_month",

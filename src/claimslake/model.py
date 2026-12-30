@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 
 from claimslake import schema
 from claimslake.quality import rules
 from claimslake.transforms import claims, coverage, gold
-from claimslake.transforms.classify import classify, quarantine
+from claimslake.transforms.classify import classify, classify_beneficiaries, quarantine
 from claimslake.transforms.parse import parse_records
 
 
@@ -20,12 +21,20 @@ def pde_records(bronze: DataFrame, members: DataFrame) -> DataFrame:
     return classify(typed, members, rules.pde_rules())
 
 
-def beneficiaries(bronze: DataFrame) -> DataFrame:
-    return parse_records(bronze, schema.BENEFICIARY)
+def beneficiary_records(bronze: DataFrame) -> DataFrame:
+    parsed = (parse_records(bronze, schema.BENEFICIARY)
+              .withColumn("source", F.lit("beneficiary"))
+              .withColumn("delivery", F.concat_ws("/", "source", "file_name")))
+    return classify_beneficiaries(parsed)
+
+
+def beneficiaries(records: DataFrame) -> DataFrame:
+    return records.filter("disposition = 'ACCEPTED'").select(*schema.BENEFICIARY)
 
 
 def silver(inst_records: DataFrame, drug_records: DataFrame,
-           bene: DataFrame) -> dict[str, DataFrame]:
+           bene_records: DataFrame) -> dict[str, DataFrame]:
+    bene = beneficiaries(bene_records)
     versions = claims.claim_version(inst_records)
     header = claims.claim_header(versions)
     months = coverage.member_month(bene)
@@ -36,7 +45,8 @@ def silver(inst_records: DataFrame, drug_records: DataFrame,
         "drug_event": claims.drug_event(drug_records),
         "member_month": months,
         "member_coverage": coverage.member_coverage(months),
-        "quarantine": quarantine(inst_records).unionByName(quarantine(drug_records)),
+        "quarantine": quarantine(inst_records).unionByName(quarantine(drug_records))
+        .unionByName(quarantine(bene_records)),
     }
 
 
@@ -47,7 +57,7 @@ def gold_tables(s: dict[str, DataFrame], bene: DataFrame, ndc: DataFrame,
     drugs = gold.dim_drug(s["drug_event"], ndc)
     return {
         "dim_member": gold.with_unknown_member(members),
-        "dim_date": gold.dim_date(ndc),
+        "dim_date": gold.dim_date(ndc.sparkSession),
         "dim_diagnosis": gold.dim_diagnosis(claim, icd),
         "dim_drug": drugs,
         "dim_provider": gold.dim_provider(claim),
