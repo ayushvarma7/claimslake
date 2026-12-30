@@ -145,7 +145,7 @@ The same transform code runs on a laptop ([local.py](../src/claimslake/local.py)
 
 ## Job requirements and evidence
 
-The share is the data engineering column in [portfolio-projects-overview.md](../../portfolio-projects-overview.md): how many of the sampled company postings mention the term.
+The share is the percentage of sampled company postings for data engineering roles that mention the term (keyword matching, so treat it as a rough guide).
 
 | Term | Share % | Evidence here |
 |---|---|---|
