@@ -16,6 +16,8 @@ Captured on Databricks Free Edition. Email addresses are replaced with "owner".
 
 check_landing, run_pipeline, reconcile, publish_gate, refresh_dashboard.
 
+![The five tasks, close up](docs/img/job_graph.png)
+
 ![The job: five tasks in order](docs/img/job_run.png)
 
 ### Run history
@@ -52,6 +54,18 @@ flowchart TB
   C --> GD["candidate gold dimensions: member, date, diagnosis, drug, provider"]
   S3 --> GD
 ```
+
+Click any image to open it full size.
+
+**Ingest: files to bronze to per-record verdicts**
+
+![Pipeline ingest, close up](docs/img/pipeline_ingest.png)
+
+**Silver to candidate gold**
+
+![Pipeline silver to gold, close up](docs/img/pipeline_gold.png)
+
+**Whole graph**
 
 ![The Lakeflow pipeline](docs/img/pipeline.png)
 
