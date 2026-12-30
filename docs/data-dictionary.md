@@ -5,7 +5,8 @@ Defects, denials, replacements and voids are injected.
 ## Silver
 | Table | Grain | Notes |
 |---|---|---|
-| records_institutional, records_pde | one received record | `disposition` ACCEPTED, QUARANTINED or DUPLICATE; `reasons` |
+| records_institutional, records_pde | one received record | `disposition` ACCEPTED, QUARANTINED, DUPLICATE or SUPERSEDED; `reasons` |
+| beneficiary_records | one beneficiary row received | same dispositions; `beneficiary` keeps the ACCEPTED rows |
 | quarantine | rejected record x reason | `is_primary` counts each record once |
 | claim_version | claim x version received | header values; `claim_status` PAID, DENIED, VOIDED |
 | claim_header | claim | highest version (SCD1) |

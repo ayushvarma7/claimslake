@@ -2,11 +2,15 @@
 
 A payer receives claim files every week; some are late, duplicated or malformed, and some claims are later corrected or cancelled. Finance needs a paid amount it can trust, and operations needs to know which files failed and why. ClaimsLake turns weekly files into reconciled tables where every rejected record has a reason and every dollar ties back to a file.
 
+**Start here:** [docs/EXPLAIN.md](docs/EXPLAIN.md), a plain walkthrough of the data's journey and each fundamental.
+
 **Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). Timings, drills and benchmark below are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, deploy from GitHub Actions (`docs/needs-human.md`).
 
 Architecture and job order: [docs/architecture.md](docs/architecture.md).
 
 ## Screenshots (Databricks)
+
+Taken before the latest changes to resend handling, beneficiary checks and reconciliation, so the data operations page, job run, pipeline and lineage pictures show the earlier version (for example, no `beneficiary_records` table and fewer disposition types).
 
 | Finance | Data operations |
 |---|---|
@@ -24,10 +28,11 @@ Architecture and job order: [docs/architecture.md](docs/architecture.md).
 | Delivery withheld | job fails at `check_landing` |
 | Control file present, data file missing | job fails at `check_landing` |
 | Run cancelled mid pipeline, then rerun | gold unchanged, rerun succeeds |
-| Liquid clustering, files read per query (4.17M rows, 5 runs) | 24 or 48 down to 2 |
-| Bytes read, two date range queries | about 46% lower |
-| Bytes read, one member lookup | 37% higher |
-| Query time | no meaningful change (about 0.2 s either way) |
+| Liquid clustering, files read per query (4.17M rows, 5 runs; 12 files unclustered, 9 clustered) | 12 down to 4 to 7 |
+| Bytes read, three queries | 27% to 63% lower |
+| Query time | no meaningful change (0.21 to 0.27 s either way) |
+
+Both benchmark tables were compacted to the same target file size before measuring.
 
 Raw data: `results/databricks_drills.json`, `results/databricks_benchmark.csv`. Reprocess a range with `scripts/backfill.py`.
 
@@ -39,7 +44,7 @@ Raw data: `results/databricks_drills.json`, `results/databricks_benchmark.csv`. 
 | Gold paid against expected, all three sources | difference 0.00 | `results/defect_scores.json` |
 | Injected defects (7 types) | precision 1.0, recall 1.0 | `results/defect_scores.json` |
 | Claims in gold | 416,836, plus 510,880 drug events | `results/defect_scores.json` |
-| Full run on a laptop | 75 to 81 s | `results/run_times.json` |
+| Full run on a laptop | 91 to 114 s | `results/run_times.json` |
 | Failure drills | 9 of 9 passed | `results/drills.md` |
 | Layout test, 4.17M rows | files read 14 to 4 or 5 | `results/benchmark_summary.csv` |
 | Drug events with a known package code | 14.1% | `results/run_times.json` |
@@ -82,4 +87,4 @@ make score drills analysis test
 Details: [decision log](docs/decision-log.md), [data dictionary](docs/data-dictionary.md), [metrics](docs/metric-definitions.md), [runbook](docs/runbook.md), [findings](analysis/findings_memo.md).
 
 ## Next
-Run on Databricks Free Edition, capture dashboard screenshots and lineage, record the demo, then add carrier claims.
+Test the masks as steward and analyst users, record the demo, then add carrier claims.

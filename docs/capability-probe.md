@@ -8,7 +8,7 @@ The documented limits page was rechecked on 2026-12-29: serverless only, one SQL
 | Auto Loader from a volume | pass | 2026-12-30 |  | COPY INTO |
 | AUTO CDC | not tested |  |  | not used by the design; see decision log |
 | Column masks | pass | 2026-12-30 |  | dynamic view with user-to-role table (governance/dynamic_view.sql) |
-| Lineage | partial | 2026-12-30 | REST API shows table lineage; UI screenshot pending | hand-made diagram in docs/architecture.md |
+| Lineage | partial | 2026-12-30 | REST API shows table lineage; UI screenshot in docs/img/lineage_graph.png | hand-made diagram in docs/architecture.md |
 | Metric views | pass | 2026-12-30 |  | SQL view (governance/claims_metrics_view.sql) |
 | Personal access token | not tested |  |  | CLI OAuth login from the laptop |
 | CLI bundle deploy | pass | 2026-12-30 | after renaming a duplicate resource key | import notebooks by hand |

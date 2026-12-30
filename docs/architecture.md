@@ -17,6 +17,6 @@ flowchart LR
 
 Job order: `check_landing -> run_pipeline -> reconcile -> publish_gate -> refresh_dashboard`.
 
-Logic is in pure functions (`src/claimslake/transforms`, `quality`). Two thin shells call them: `pipelines/claims_pipeline.py` (Lakeflow, not yet run) and `local.py` (local Spark + Delta, used for every measured result here).
+Logic is in pure functions (`src/claimslake/transforms`, `quality`). Two thin shells call them: `pipelines/claims_pipeline.py` (Lakeflow, run on Databricks) and `local.py` (local Spark + Delta, used for every measured result here).
 
-The lineage picture above is hand-made. A Unity Catalog lineage screenshot is pending.
+The picture above is hand-made. A Unity Catalog lineage screenshot is in the README.

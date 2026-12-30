@@ -2,12 +2,12 @@
 
 ## Publish gate failed
 1. Query `ops.reconciliation WHERE NOT passed`. Published gold is still the previous good run.
-2. `row_count`, `paid_sum` or `distinct_claims` at bronze: compare the file with its control file. Ask the sender to resend both. Do not edit totals to make it pass.
-3. `every_record_accounted`: a pipeline bug. Stop and fix; add a test.
-4. Gold checks: compare `candidate` with `silver`, fix, rerun the job.
+2. `row_count`, `paid_sum` or `distinct_claims` at bronze: compare the file with its control file. Ask the sender to resend both under the same file name in a later arrival week; only the latest delivery of a file is checked. Do not edit totals to make it pass.
+3. `paid_total`, `row_count`, `no_claim_lost` or `unique_key` at gold: a pipeline bug. Fix it, add a test, rerun.
+4. `member_version_found`: a claim has a service date outside every enrolment year of its member. Check the beneficiary files.
 
 ## Missing file (freshness)
-1. `check_landing` names the source and file, overdue by more than 3 weeks.
+1. `check_landing` names the source and file, overdue by more than 3 weeks as of today. To replay an earlier day, pass `--as-of YYYY-MM-DD`.
 2. Get it from the sender and upload it with its control file into the folder for the week it arrives.
 3. Rerun the job. Late records are placed by claim version, so totals match an on-time delivery (see `results/drills.md`).
 
@@ -18,4 +18,7 @@
 Rerun it. Streaming checkpoints skip files already in bronze; silver and gold are rebuilt.
 
 ## Redelivered file
-Nothing to do: records are counted as duplicates.
+Identical content: nothing to do, records are counted as duplicates.
+
+## Rejected claims
+Ask the sender to send the corrected claim with the same version in a later file. The clean copy is accepted and gold picks it up on the next run.

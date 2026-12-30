@@ -7,7 +7,10 @@
 | A bad record holds its whole claim version | Header amounts sit on every line; loading half a claim would pay it on partial evidence | Line-level rejection |
 | Drop files keep only the columns the model uses | Source has about 200 columns; smaller files, same problems | All columns |
 | Added columns CLM_VERSION and CLM_STATUS | The source has no corrections or denials | Overloading source codes |
-| Duplicate = identical raw line per source | Covers double delivery and repeated lines; line number is part of the line | File-level checksum only |
+| Duplicate = a repeated line, or a claim version resent with identical content | Covers double delivery and repeated lines | File-level checksum only |
+| Latest clean content of a claim version wins; older clean content is SUPERSEDED | A sender must be able to repair a rejected claim by sending it again | Calling any second copy conflicting, which would hold the claim for ever |
+| Delivery checks look at the latest delivery of each file | A corrected resend must be able to reopen the gate | Checking every delivery ever received |
+| Beneficiary files get row checks | They have no control totals | Trusting reference files |
 | Gold rebuilt from silver each run | Small data; rerun safety by construction | Incremental MERGE (first thing to change at 100x) |
 | Late file = arrival folder after process week | Matches how a sender works | Load timestamps |
 | `fct_claim_change` added | Restatement needs what was known at each arrival | Delta time travel, which vacuum can remove |
