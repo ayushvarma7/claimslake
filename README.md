@@ -4,22 +4,85 @@ A payer receives claim files every week; some are late, duplicated or malformed,
 
 **Start here:** [docs/EXPLAIN.md](docs/EXPLAIN.md), a plain walkthrough of the data's journey and each fundamental.
 
-**Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). Timings, drills and benchmark below are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, deploy from GitHub Actions (`docs/needs-human.md`).
+**Status:** the bundle deploys and the weekly job runs on Databricks Free Edition. Paid totals and row counts match the local Spark run, a rerun leaves gold unchanged, and a wrong control total blocks publishing (`results/databricks.json`). The three failure drills and the clustering benchmark in the next section also ran on Databricks; the timings and local drills further down are from **local Spark 3.5 and Delta**. Still pending: group membership for the steward role, deploy from GitHub Actions (`docs/needs-human.md`).
 
 Architecture and job order: [docs/architecture.md](docs/architecture.md).
 
-## Screenshots (Databricks)
+## What it looks like on Databricks
 
-Taken before the latest changes to resend handling, beneficiary checks and reconciliation, so the data operations page, job run, pipeline and lineage pictures show the earlier version (for example, no `beneficiary_records` table and fewer disposition types).
+Captured on Databricks Free Edition. Email addresses are replaced with "owner".
 
-| Finance | Data operations |
-|---|---|
-| ![Finance page](docs/img/dashboard_finance.png) | ![Data operations page](docs/img/dashboard_operations.png) |
-| ![Diagnoses and stays](docs/img/dashboard_clinical.png) | ![Pharmacy and members](docs/img/dashboard_pharmacy.png) |
+### The job: five tasks in order
 
-![Job run](docs/img/job_run.png)
-![Pipeline](docs/img/pipeline.png)
-![Lineage of fct_claim](docs/img/lineage_graph.png)
+check_landing, run_pipeline, reconcile, publish_gate, refresh_dashboard.
+
+![The job: five tasks in order](docs/img/job_run.png)
+
+### Run history
+
+The red and cancelled runs are deliberate failure drills; the green ones are normal runs.
+
+![Run history](docs/img/job_runs.png)
+
+### The Lakeflow pipeline
+
+Bronze, silver and gold tables and how they depend on each other.
+
+![The Lakeflow pipeline](docs/img/pipeline.png)
+
+### Landing volume
+
+Weekly files and control files as uploaded, one folder per source.
+
+![Landing volume](docs/img/volume_landing.png)
+
+### Catalog: published gold
+
+Star schema, metric views and mask functions in Unity Catalog.
+
+![Catalog: published gold](docs/img/catalog_gold.png)
+
+### A gold table
+
+Columns of fct_claim, with the column mask on member_id.
+
+![A gold table](docs/img/table_fct_claim.png)
+
+### Quarantine
+
+Rejected records kept with their source file.
+
+![Quarantine](docs/img/table_quarantine.png)
+
+### Lineage
+
+From the candidate table to published fct_claim and both metric views.
+
+![Lineage](docs/img/lineage_graph.png)
+
+### Lineage, list view
+
+Upstream and downstream jobs, tables and the dashboard.
+
+![Lineage, list view](docs/img/lineage.png)
+
+### Dashboard: finance
+
+![Dashboard: finance](docs/img/dashboard_finance.png)
+
+### Dashboard: data operations
+
+Freshness, rows per week, rejects by reason, reconciliation and failed checks.
+
+![Dashboard: data operations](docs/img/dashboard_operations.png)
+
+### Dashboard: diagnoses and stays
+
+![Dashboard: diagnoses and stays](docs/img/dashboard_clinical.png)
+
+### Dashboard: pharmacy and members
+
+![Dashboard: pharmacy and members](docs/img/dashboard_pharmacy.png)
 
 ## Checks on Databricks
 
