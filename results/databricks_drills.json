@@ -1,0 +1,48 @@
+{
+ "date": "2026-12-30",
+ "withheld_file": {
+  "removed": [
+   "pde/2023-02-27/pde_2023-02-27.txt",
+   "pde/2023-02-27/pde_2023-02-27.txt.control.json"
+  ],
+  "tasks": {
+   "refresh_dashboard": "SKIPPED",
+   "publish_gate": "SKIPPED",
+   "reconcile": "SKIPPED",
+   "check_landing": "RUN_EXECUTION_ERROR",
+   "run_pipeline": "SKIPPED"
+  },
+  "passed": true
+ },
+ "control_without_data": {
+  "removed": [
+   "pde/2023-02-27/pde_2023-02-27.txt"
+  ],
+  "tasks": {
+   "refresh_dashboard": "SKIPPED",
+   "publish_gate": "SKIPPED",
+   "reconcile": "SKIPPED",
+   "check_landing": "RUN_EXECUTION_ERROR",
+   "run_pipeline": "SKIPPED"
+  },
+  "passed": true
+ },
+ "cancelled_run": {
+  "cancelled_tasks": {
+   "refresh_dashboard": "SKIPPED",
+   "publish_gate": "SKIPPED",
+   "reconcile": "SKIPPED",
+   "check_landing": "SUCCESS",
+   "run_pipeline": "USER_CANCELED"
+  },
+  "gold_unchanged_after_cancel": true,
+  "rerun_tasks": {
+   "refresh_dashboard": "SUCCESS",
+   "publish_gate": "SUCCESS",
+   "reconcile": "SUCCESS",
+   "check_landing": "SUCCESS",
+   "run_pipeline": "SUCCESS"
+  },
+  "passed": true
+ }
+}

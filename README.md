@@ -17,6 +17,20 @@ Architecture and job order: [docs/architecture.md](docs/architecture.md).
 ![Pipeline](docs/img/pipeline.png)
 ![Lineage of fct_claim](docs/img/lineage_graph.png)
 
+## Checks on Databricks
+
+| Check | Result |
+|---|---|
+| Delivery withheld | job fails at `check_landing` |
+| Control file present, data file missing | job fails at `check_landing` |
+| Run cancelled mid pipeline, then rerun | gold unchanged, rerun succeeds |
+| Liquid clustering, files read per query (4.17M rows, 5 runs) | 24 or 48 down to 2 |
+| Bytes read, two date range queries | about 46% lower |
+| Bytes read, one member lookup | 37% higher |
+| Query time | no meaningful change (about 0.2 s either way) |
+
+Raw data: `results/databricks_drills.json`, `results/databricks_benchmark.csv`. Reprocess a range with `scripts/backfill.py`.
+
 ## Results (measured, local)
 
 | Measure | Value | Source |

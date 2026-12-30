@@ -4,7 +4,7 @@ Done on 2026-12-30: account, CLI login, capability probe, bundle deploy (dev), d
 
 - Create groups `claims_steward` and `claims_analyst`, add yourself to steward, run `governance/masks.sql`, and query as each.
 - On a dev target, build the dashboard with your schema prefix (`scripts/build_dashboard.py --prefix ...`) before deploying.
-- The benchmark on serverless, GitHub Actions deploy secrets, demo.
+- GitHub Actions deploy secrets, demo.
 
 The full original steps follow.
 
