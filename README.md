@@ -28,6 +28,31 @@ The red and cancelled runs are deliberate failure drills; the green ones are nor
 
 Bronze, silver and gold tables and how they depend on each other.
 
+The same graph, simplified so it can be read:
+
+```mermaid
+flowchart TB
+  F["Landing volume: weekly files"] --> B1["bronze: claims_institutional_raw"]
+  F --> B2["bronze: pde_raw"]
+  F --> B3["bronze: beneficiary_raw"]
+  B3 --> S3["silver: beneficiary_records, beneficiary"]
+  B1 --> S1["silver: records_institutional"]
+  B2 --> S2["silver: records_pde"]
+  S3 --> S1
+  S3 --> S2
+  S1 --> C["silver: claim_version, claim_header, claim_line"]
+  S2 --> D["silver: drug_event"]
+  S3 --> M["silver: member_month, member_coverage"]
+  S1 --> Q["silver: quarantine"]
+  S2 --> Q
+  S3 --> Q
+  C --> GF["candidate gold facts: fct_claim, fct_claim_line, fct_claim_change"]
+  D --> GF2["candidate gold facts: fct_drug_event"]
+  M --> GF3["candidate gold facts: fct_member_month"]
+  C --> GD["candidate gold dimensions: member, date, diagnosis, drug, provider"]
+  S3 --> GD
+```
+
 ![The Lakeflow pipeline](docs/img/pipeline.png)
 
 ### Landing volume
