@@ -19,3 +19,10 @@ CMS Medicare sample files with injected defects, denials, replacements and voids
 **Plan changes.** Between 2016 and 2022, 852 to 1,345 members changed drug plan each year. Drug paid per member-month was higher after the change in every year from 2017, but lower in 2016. This is observational and says nothing about the effect of a plan.
 
 **What would change my mind:** real adjudication data with true denial reasons, and a sender who confirms how late and corrected files arrive.
+
+## Diagnoses, drugs, stays and members (q8 to q11)
+
+- **Three diagnosis groups carry 54.3% of institutional paid:** N18 (chronic kidney disease, 27.3%), Z34 (pregnancy supervision, 17.3%) and C50 (breast cancer, 9.6%).
+- **Drug names are the weakest link.** Fills with no matching product code are 84.9% of drug plan paid, so drug-level ranking covers only a small part of spend. Improving the code match comes before any drug conclusion.
+- **Longest stays in the top list:** J43 (7.7 days, 23 stays) and C34 (6.49 days, 204 stays).
+- **Paid per member per month** is 1,581.57 for female members under 65, against 676.51 for male members under 65. From 65 up, the two are between 564.70 and 782.68. This describes the file; it does not explain the difference.

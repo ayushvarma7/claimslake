@@ -24,7 +24,9 @@ def analysis(name: str, schemas: dict[str, str]) -> str:
 def datasets(s: dict[str, str]) -> dict[str, str]:
     g, o = s["gold"], s["ops"]
     return {
-        "pmpm": f"SELECT month, paid_pmpm FROM {g}.claims_metrics ORDER BY month",
+        "pmpm": (f"SELECT month, paid_pmpm FROM {g}.claims_metrics "
+                 f"WHERE month > (SELECT min(month) FROM {g}.claims_metrics) "
+                 f"AND month < (SELECT max(month) FROM {g}.claims_metrics) ORDER BY month"),
         "service": (f"SELECT date_trunc('MONTH', service_date) AS month, claim_type, sum(paid) "
                     f"AS paid FROM {g}.fct_claim GROUP BY ALL UNION ALL SELECT "
                     f"date_trunc('MONTH', service_date), 'pde', sum(paid) FROM "
@@ -39,21 +41,27 @@ def datasets(s: dict[str, str]) -> dict[str, str]:
                       "WHERE gate_passed)"),
         "rows": (f"SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', "
                  f"sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) "
-                 f"FROM {o}.file_audit GROUP BY arrival_week"),
+                 f"FROM {o}.file_audit WHERE arrival_week > "
+                 f"(SELECT min(arrival_week) FROM {o}.file_audit) GROUP BY arrival_week"),
         "rejects": f"SELECT rule, sum(rows_failed) AS rows_failed FROM {o}.dq_results "
                    f"WHERE run_at = (SELECT max(run_at) FROM {o}.dq_results) GROUP BY rule",
         "recon": (f"SELECT layer, check_name, count_if(passed) AS passed, "
                   f"count_if(NOT passed) AS failed FROM {o}.reconciliation GROUP BY ALL"),
+        "diagnosis": analysis("q8_diagnosis_spend", s),
+        "drugs": analysis("q9_drug_spend", s),
+        "stays": analysis("q10_length_of_stay", s),
+        "ages": analysis("q11_members_by_age", s),
         "duration": (f"SELECT finished_at, failed_checks FROM {o}.pipeline_runs "
                      "ORDER BY finished_at"),
     }
 
 
 def widget(name: str, kind: str, title: str, fields: list[str], pos: tuple[int, int, int, int],
-           x: str = "", y: str = "", color: str = "") -> dict:
+           x: str = "", y: str = "", color: str = "", grouped: bool = False) -> dict:
     spec: dict = {"widgetType": kind, "frame": {"showTitle": True, "title": title}}
     if kind == "table":
-        spec |= {"version": 1, "encodings": {"columns": [{"fieldName": f} for f in fields]}}
+        spec |= {"version": 2, "encodings": {"columns": [{"fieldName": f, "displayName": f}
+                                              for f in fields]}}
     else:
         temporal = x in ("month", "arrival_week", "finished_at")
         enc = {"x": {"fieldName": x, "scale": {"type": "temporal" if temporal else
@@ -62,6 +70,8 @@ def widget(name: str, kind: str, title: str, fields: list[str], pos: tuple[int, 
         if color:
             enc["color"] = {"fieldName": color, "scale": {"type": "categorical"}}
         spec |= {"version": 3, "encodings": enc}
+        if grouped:
+            spec["mark"] = {"layout": "group"}
     return {
         "widget": {"name": name, "spec": spec, "queries": [{"name": "main_query", "query": {
             "datasetName": name, "disaggregated": True,
@@ -79,7 +89,7 @@ def build(catalog: str, prefix: str) -> dict:
     schemas = {k: f"{catalog}.{prefix}_{k}" for k in ("gold", "silver", "ops")}
     finance = [
         text("note_f", NOTE, 0), text("defs_f", DEFINITIONS, 2),
-        widget("pmpm", "line", "Paid per member per month", ["month", "paid_pmpm"],
+        widget("pmpm", "line", "Paid per member per month (full months)", ["month", "paid_pmpm"],
                (0, 4, 3, 6), "month", "paid_pmpm"),
         widget("service", "bar", "Paid by service type", ["month", "claim_type", "paid"],
                (3, 4, 3, 6), "month", "paid", "claim_type"),
@@ -95,7 +105,7 @@ def build(catalog: str, prefix: str) -> dict:
         text("note_o", NOTE, 0),
         widget("freshness", "table", "Freshness", ["last_arrival_week", "last_refresh"],
                (0, 2, 6, 3)),
-        widget("rows", "bar", "Records loaded, rejected, duplicate",
+        widget("rows", "bar", "Weekly records loaded, rejected, duplicate (history load excluded)",
                ["arrival_week", "outcome", "records"], (0, 5, 6, 6), "arrival_week",
                "records", "outcome"),
         widget("rejects", "bar", "Rejects by reason", ["rule", "rows_failed"], (0, 11, 3, 6),
@@ -105,11 +115,31 @@ def build(catalog: str, prefix: str) -> dict:
         widget("duration", "line", "Failed checks per run", ["finished_at", "failed_checks"],
                (0, 17, 6, 5), "finished_at", "failed_checks"),
     ]
+    clinical = [
+        text("note_c", NOTE, 0),
+        widget("diagnosis", "bar", "Paid by diagnosis group (top 15)",
+               ["diagnosis_group", "paid"], (0, 2, 6, 6), "diagnosis_group", "paid"),
+        widget("stays", "table", "Inpatient length of stay and paid per day",
+               ["diagnosis_group", "stays", "average_days", "paid_per_day", "paid"],
+               (0, 8, 6, 6)),
+    ]
+    pharmacy = [
+        text("note_p", NOTE, 0),
+        widget("drugs", "table", "Top drugs by plan paid",
+               ["generic_name", "fills", "paid", "patient_paid", "share_of_paid"], (0, 2, 6, 7)),
+        widget("ages", "bar", "Paid per member per month by age band and sex",
+               ["age_band", "sex", "paid_pmpm"], (0, 9, 6, 6), "age_band", "paid_pmpm",
+               "sex", grouped=True),
+    ]
     return {
         "datasets": [{"name": n, "displayName": n, "queryLines": [q]}
                      for n, q in datasets(schemas).items()],
         "pages": [{"name": "finance", "displayName": "Finance", "layout": finance},
-                  {"name": "operations", "displayName": "Data operations", "layout": ops}],
+                  {"name": "operations", "displayName": "Data operations", "layout": ops},
+                  {"name": "clinical", "displayName": "Diagnoses and stays",
+                   "layout": clinical},
+                  {"name": "members", "displayName": "Pharmacy and members",
+                   "layout": pharmacy}],
     }
 
 

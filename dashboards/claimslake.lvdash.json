@@ -4,7 +4,7 @@
    "name": "pmpm",
    "displayName": "pmpm",
    "queryLines": [
-    "SELECT month, paid_pmpm FROM workspace.claimslake_dev_gold.claims_metrics ORDER BY month"
+    "SELECT month, paid_pmpm FROM workspace.claimslake_dev_gold.claims_metrics WHERE month > (SELECT min(month) FROM workspace.claimslake_dev_gold.claims_metrics) AND month < (SELECT max(month) FROM workspace.claimslake_dev_gold.claims_metrics) ORDER BY month"
    ]
   },
   {
@@ -46,7 +46,7 @@
    "name": "rows",
    "displayName": "rows",
    "queryLines": [
-    "SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) FROM workspace.claimslake_dev_ops.file_audit GROUP BY arrival_week"
+    "SELECT arrival_week, stack(3, 'loaded', sum(accepted), 'rejected', sum(quarantined), 'duplicate', sum(duplicates)) AS (outcome, records) FROM workspace.claimslake_dev_ops.file_audit WHERE arrival_week > (SELECT min(arrival_week) FROM workspace.claimslake_dev_ops.file_audit) GROUP BY arrival_week"
    ]
   },
   {
@@ -61,6 +61,34 @@
    "displayName": "recon",
    "queryLines": [
     "SELECT layer, check_name, count_if(passed) AS passed, count_if(NOT passed) AS failed FROM workspace.claimslake_dev_ops.reconciliation GROUP BY ALL"
+   ]
+  },
+  {
+   "name": "diagnosis",
+   "displayName": "diagnosis",
+   "queryLines": [
+    "-- Q8. Which diagnosis groups take the most institutional paid amount?\n-- Three character ICD-10 group of the principal diagnosis. Voided claims excluded.\nWITH spend AS (\n  SELECT coalesce(d.diagnosis_group, 'Unknown') AS diagnosis_group,\n         min(d.description) AS example_description,\n         count(*) AS claims, sum(c.paid) AS paid\n  FROM workspace.claimslake_dev_gold.fct_claim c\n  LEFT JOIN workspace.claimslake_dev_gold.dim_diagnosis d ON d.diagnosis_code = c.diagnosis_code\n  WHERE c.claim_status <> 'VOIDED'\n  GROUP BY 1\n)\nSELECT diagnosis_group, example_description, claims, paid,\n       round(paid / sum(paid) OVER (), 4) AS share_of_paid,\n       round(sum(paid) OVER (ORDER BY paid DESC, diagnosis_group) / sum(paid) OVER (), 4)\n         AS cumulative_share\nFROM spend\nORDER BY paid DESC, diagnosis_group\nLIMIT 15"
+   ]
+  },
+  {
+   "name": "drugs",
+   "displayName": "drugs",
+   "queryLines": [
+    "-- Q9. Which drugs take the most plan paid amount? Unmatched codes stay as \"Unknown drug\".\nWITH fills AS (\n  SELECT coalesce(lower(d.generic_name), 'Unknown drug') AS generic_name,\n         count(*) AS fills, sum(f.paid) AS paid, sum(f.patient_paid) AS patient_paid\n  FROM workspace.claimslake_dev_gold.fct_drug_event f\n  LEFT JOIN workspace.claimslake_dev_gold.dim_drug d ON d.drug_key = f.drug_key\n  GROUP BY 1\n)\nSELECT generic_name, fills, paid, patient_paid,\n       round(paid / sum(paid) OVER (), 4) AS share_of_paid\nFROM fills\nORDER BY paid DESC, generic_name\nLIMIT 15"
+   ]
+  },
+  {
+   "name": "stays",
+   "displayName": "stays",
+   "queryLines": [
+    "-- Q10. Inpatient length of stay and paid per day, by diagnosis group (20 stays or more).\n-- A same day stay counts as one day.\nWITH stays AS (\n  SELECT coalesce(d.diagnosis_group, 'Unknown') AS diagnosis_group, c.paid,\n         greatest(datediff(c.discharge_date, c.admit_date), 1) AS days\n  FROM workspace.claimslake_dev_gold.fct_claim c\n  LEFT JOIN workspace.claimslake_dev_gold.dim_diagnosis d ON d.diagnosis_code = c.diagnosis_code\n  WHERE c.claim_type = 'inpatient' AND c.claim_status = 'PAID'\n    AND c.admit_date IS NOT NULL AND c.discharge_date IS NOT NULL\n)\nSELECT diagnosis_group, count(*) AS stays, round(avg(days), 2) AS average_days,\n       round(sum(paid) / sum(days), 2) AS paid_per_day, sum(paid) AS paid\nFROM stays\nGROUP BY diagnosis_group\nHAVING count(*) >= 20\nORDER BY paid DESC, diagnosis_group\nLIMIT 15"
+   ]
+  },
+  {
+   "name": "ages",
+   "displayName": "ages",
+   "queryLines": [
+    "-- Q11. Paid per member per month by age band and sex code, age taken on the service date.\n-- Member months and claims both use the member version valid at that time (member_key).\nWITH months AS (\n  SELECT m.sex_code, floor(months_between(mm.month, m.birth_date) / 12) AS age,\n         1 AS member_months, CAST(0 AS DECIMAL(12,2)) AS paid\n  FROM workspace.claimslake_dev_gold.fct_member_month mm\n  JOIN workspace.claimslake_dev_gold.dim_member m ON m.member_key = mm.member_key\n), spend AS (\n  SELECT m.sex_code, floor(months_between(f.service_date, m.birth_date) / 12) AS age,\n         0 AS member_months, f.paid\n  FROM (\n    SELECT member_key, service_date, paid FROM workspace.claimslake_dev_gold.fct_claim WHERE claim_status <> 'VOIDED'\n    UNION ALL\n    SELECT member_key, service_date, paid FROM workspace.claimslake_dev_gold.fct_drug_event\n  ) f\n  JOIN workspace.claimslake_dev_gold.dim_member m ON m.member_key = f.member_key\n)\nSELECT CASE WHEN age < 65 THEN '1 under 65' WHEN age < 75 THEN '2 65 to 74'\n            WHEN age < 85 THEN '3 75 to 84' ELSE '4 85 and over' END AS age_band,\n       CASE sex_code WHEN '1' THEN 'male' WHEN '2' THEN 'female' ELSE 'unknown' END AS sex,\n       sum(member_months) AS member_months, sum(paid) AS paid,\n       round(sum(paid) / nullif(sum(member_months), 0), 2) AS paid_pmpm\nFROM (SELECT * FROM months UNION ALL SELECT * FROM spend)\nGROUP BY 1, 2\nORDER BY 1, 2"
    ]
   },
   {
@@ -115,7 +143,7 @@
        "widgetType": "line",
        "frame": {
         "showTitle": true,
-        "title": "Paid per member per month"
+        "title": "Paid per member per month (full months)"
        },
        "version": 3,
        "encodings": {
@@ -231,23 +259,28 @@
         "showTitle": true,
         "title": "Restatement by weeks after month end"
        },
-       "version": 1,
+       "version": 2,
        "encodings": {
         "columns": [
          {
-          "fieldName": "month"
+          "fieldName": "month",
+          "displayName": "month"
          },
          {
-          "fieldName": "after_2_weeks"
+          "fieldName": "after_2_weeks",
+          "displayName": "after_2_weeks"
          },
          {
-          "fieldName": "after_4_weeks"
+          "fieldName": "after_4_weeks",
+          "displayName": "after_4_weeks"
          },
          {
-          "fieldName": "after_8_weeks"
+          "fieldName": "after_8_weeks",
+          "displayName": "after_8_weeks"
          },
          {
-          "fieldName": "latest"
+          "fieldName": "latest",
+          "displayName": "latest"
          }
         ]
        }
@@ -426,14 +459,16 @@
         "showTitle": true,
         "title": "Freshness"
        },
-       "version": 1,
+       "version": 2,
        "encodings": {
         "columns": [
          {
-          "fieldName": "last_arrival_week"
+          "fieldName": "last_arrival_week",
+          "displayName": "last_arrival_week"
          },
          {
-          "fieldName": "last_refresh"
+          "fieldName": "last_refresh",
+          "displayName": "last_refresh"
          }
         ]
        }
@@ -472,7 +507,7 @@
        "widgetType": "bar",
        "frame": {
         "showTitle": true,
-        "title": "Records loaded, rejected, duplicate"
+        "title": "Weekly records loaded, rejected, duplicate (history load excluded)"
        },
        "version": 3,
        "encodings": {
@@ -588,20 +623,24 @@
         "showTitle": true,
         "title": "Reconciliation"
        },
-       "version": 1,
+       "version": 2,
        "encodings": {
         "columns": [
          {
-          "fieldName": "layer"
+          "fieldName": "layer",
+          "displayName": "layer"
          },
          {
-          "fieldName": "check_name"
+          "fieldName": "check_name",
+          "displayName": "check_name"
          },
          {
-          "fieldName": "passed"
+          "fieldName": "passed",
+          "displayName": "passed"
          },
          {
-          "fieldName": "failed"
+          "fieldName": "failed",
+          "displayName": "failed"
          }
         ]
        }
@@ -691,6 +730,315 @@
       "y": 17,
       "width": 6,
       "height": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "clinical",
+   "displayName": "Diagnoses and stays",
+   "layout": [
+    {
+     "widget": {
+      "name": "note_c",
+      "multilineTextboxSpec": {
+       "lines": [
+        "**Defects, denials, replacements and voids are injected.**"
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "diagnosis",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Paid by diagnosis group (top 15)"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "diagnosis_group",
+         "scale": {
+          "type": "categorical"
+         }
+        },
+        "y": {
+         "fieldName": "paid",
+         "scale": {
+          "type": "quantitative"
+         }
+        }
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "diagnosis",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "diagnosis_group",
+           "expression": "`diagnosis_group`"
+          },
+          {
+           "name": "paid",
+           "expression": "`paid`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 6
+     }
+    },
+    {
+     "widget": {
+      "name": "stays",
+      "spec": {
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Inpatient length of stay and paid per day"
+       },
+       "version": 2,
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "diagnosis_group",
+          "displayName": "diagnosis_group"
+         },
+         {
+          "fieldName": "stays",
+          "displayName": "stays"
+         },
+         {
+          "fieldName": "average_days",
+          "displayName": "average_days"
+         },
+         {
+          "fieldName": "paid_per_day",
+          "displayName": "paid_per_day"
+         },
+         {
+          "fieldName": "paid",
+          "displayName": "paid"
+         }
+        ]
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "stays",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "diagnosis_group",
+           "expression": "`diagnosis_group`"
+          },
+          {
+           "name": "stays",
+           "expression": "`stays`"
+          },
+          {
+           "name": "average_days",
+           "expression": "`average_days`"
+          },
+          {
+           "name": "paid_per_day",
+           "expression": "`paid_per_day`"
+          },
+          {
+           "name": "paid",
+           "expression": "`paid`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 8,
+      "width": 6,
+      "height": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "members",
+   "displayName": "Pharmacy and members",
+   "layout": [
+    {
+     "widget": {
+      "name": "note_p",
+      "multilineTextboxSpec": {
+       "lines": [
+        "**Defects, denials, replacements and voids are injected.**"
+       ]
+      }
+     },
+     "position": {
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 2
+     }
+    },
+    {
+     "widget": {
+      "name": "drugs",
+      "spec": {
+       "widgetType": "table",
+       "frame": {
+        "showTitle": true,
+        "title": "Top drugs by plan paid"
+       },
+       "version": 2,
+       "encodings": {
+        "columns": [
+         {
+          "fieldName": "generic_name",
+          "displayName": "generic_name"
+         },
+         {
+          "fieldName": "fills",
+          "displayName": "fills"
+         },
+         {
+          "fieldName": "paid",
+          "displayName": "paid"
+         },
+         {
+          "fieldName": "patient_paid",
+          "displayName": "patient_paid"
+         },
+         {
+          "fieldName": "share_of_paid",
+          "displayName": "share_of_paid"
+         }
+        ]
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "drugs",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "generic_name",
+           "expression": "`generic_name`"
+          },
+          {
+           "name": "fills",
+           "expression": "`fills`"
+          },
+          {
+           "name": "paid",
+           "expression": "`paid`"
+          },
+          {
+           "name": "patient_paid",
+           "expression": "`patient_paid`"
+          },
+          {
+           "name": "share_of_paid",
+           "expression": "`share_of_paid`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 2,
+      "width": 6,
+      "height": 7
+     }
+    },
+    {
+     "widget": {
+      "name": "ages",
+      "spec": {
+       "widgetType": "bar",
+       "frame": {
+        "showTitle": true,
+        "title": "Paid per member per month by age band and sex"
+       },
+       "version": 3,
+       "encodings": {
+        "x": {
+         "fieldName": "age_band",
+         "scale": {
+          "type": "categorical"
+         }
+        },
+        "y": {
+         "fieldName": "paid_pmpm",
+         "scale": {
+          "type": "quantitative"
+         }
+        },
+        "color": {
+         "fieldName": "sex",
+         "scale": {
+          "type": "categorical"
+         }
+        }
+       },
+       "mark": {
+        "layout": "group"
+       }
+      },
+      "queries": [
+       {
+        "name": "main_query",
+        "query": {
+         "datasetName": "ages",
+         "disaggregated": true,
+         "fields": [
+          {
+           "name": "age_band",
+           "expression": "`age_band`"
+          },
+          {
+           "name": "sex",
+           "expression": "`sex`"
+          },
+          {
+           "name": "paid_pmpm",
+           "expression": "`paid_pmpm`"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "position": {
+      "x": 0,
+      "y": 9,
+      "width": 6,
+      "height": 6
      }
     }
    ]

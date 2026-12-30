@@ -1,0 +1,16 @@
+diagnosis_group,example_description,claims,paid,share_of_paid,cumulative_share
+N18,"Chronic kidney disease, stage 1",241256,218182083.41,0.2730,0.2730
+Z34,"Encounter for supervision of normal first pregnancy, unspecified trimester",10280,138299859.70,0.1731,0.4461
+C50,Malignant neoplasm of unspecified site of unspecified female breast,15429,77044754.55,0.0964,0.5425
+E78,"Hyperlipidemia, unspecified",24054,28145582.55,0.0352,0.5778
+Z95,Presence of aortocoronary bypass graft,1043,21429042.03,0.0268,0.6046
+Z73,"Stress, not elsewhere classified",8184,19923647.82,0.0249,0.6295
+C34,Malignant neoplasm of unspecified part of unspecified bronchus or lung,293,19312184.96,0.0242,0.6537
+J20,Acute bronchitis due to other specified organisms,8131,19057277.29,0.0238,0.6775
+T50,"Poisoning by unspecified drugs, medicaments and biological substances, accidental (unintentional), initial encounter",19952,17359702.54,0.0217,0.6992
+Z60,Other problems related to social environment,7082,15348551.07,0.0192,0.7185
+J32,"Chronic sinusitis, unspecified",6251,12184331.99,0.0152,0.7337
+J45,"Unspecified asthma, uncomplicated",4521,11192254.02,0.0140,0.7477
+R93,Abnormal findings on diagnostic imaging of heart and coronary circulation,689,11122174.62,0.0139,0.7616
+J01,"Acute sinusitis, unspecified",6266,10673580.30,0.0134,0.7750
+I21,Non-ST elevation (NSTEMI) myocardial infarction,575,9226998.57,0.0115,0.7865
