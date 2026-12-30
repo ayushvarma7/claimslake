@@ -1,20 +1,21 @@
 {
- "date": "2026-12-30",
- "engine": "Databricks Free Edition, serverless",
- "job_result": "success",
- "gold_paid_fct_claim": "799079201.27",
- "fct_claim_rows": 416836,
- "row_counts_match_local": true,
- "analysis_queries_matching_local": "8 of 8 (q1 to q7) before masks",
- "reconciliation_checks_passed": 1073,
- "rerun_gold_identical": true,
- "bad_control_total": {
-  "gate": "failed",
-  "expected": "371952.19",
-  "actual": "371852.19",
-  "published_gold_unchanged": true
- },
- "masks_survive_republish": true,
- "first_job_run_minutes": "about 7",
- "lineage": "table lineage returned by the REST API; system.access.table_lineage not available"
+  "date": "2026-12-30",
+  "engine": "Databricks Free Edition, serverless",
+  "job_result": "success",
+  "gold_paid_fct_claim": "799079201.27",
+  "fct_claim_rows": 416836,
+  "row_counts_match_local": true,
+  "analysis_queries_matching_local": "12 of 12 before masks",
+  "reconciliation_checks_passed": 804,
+  "rerun_gold_identical": true,
+  "bad_control_total": {
+    "gate": "failed",
+    "expected": "371952.19",
+    "actual": "371852.19",
+    "published_gold_unchanged": true,
+    "note": "run before the reconciliation changes; the same drill was repeated locally afterwards"
+  },
+  "masks_survive_republish": true,
+  "first_job_run_minutes": "about 7",
+  "lineage": "table lineage returned by the REST API; system.access.table_lineage not available"
 }
