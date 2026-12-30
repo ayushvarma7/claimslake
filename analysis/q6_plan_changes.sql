@@ -16,6 +16,7 @@ WITH changes AS (
   FROM real_changes c
   JOIN ${gold}.fct_member_month mm ON mm.member_id = c.member_id
     AND mm.month >= add_months(c.changed_on, -6) AND mm.month < add_months(c.changed_on, 6)
+    AND mm.plan_id <> 'NONE'  -- months without a drug plan cannot have drug spend
   LEFT JOIN drug d ON d.member_id = mm.member_id AND d.month = mm.month
   WHERE c.changed_on BETWEEN DATE'2015-07-01' AND DATE'2022-09-01'
 )
