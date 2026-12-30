@@ -1,6 +1,6 @@
 resources:
   dashboards:
-    claims:
+    claims_dashboard:
       display_name: ClaimsLake (synthetic data) ${bundle.target}
       file_path: ../dashboards/claimslake.lvdash.json
       warehouse_id: ${var.warehouse_id}

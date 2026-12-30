@@ -13,3 +13,6 @@ derby.log
 .ruff_cache/
 .env
 .DS_Store
+build/
+dist/
+.databricks/

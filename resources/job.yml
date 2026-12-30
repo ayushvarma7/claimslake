@@ -90,5 +90,5 @@ resources:
           max_retries: 1
           min_retry_interval_millis: 60000
           dashboard_task:
-            dashboard_id: ${resources.dashboards.claims.id}
+            dashboard_id: ${resources.dashboards.claims_dashboard.id}
             warehouse_id: ${var.warehouse_id}

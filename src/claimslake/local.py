@@ -148,12 +148,13 @@ def run(spark: SparkSession, landing: Path, work: Path, raw: Path = RAW) -> dict
     ingested = time.time()
     passed = build(spark, work, landing, raw)
     failed = read(spark, work, "ops", "reconciliation").filter("NOT passed").count()
-    info = {"run_id": run_id, "finished_at": datetime.now(UTC), "gate_passed": passed,
+    finished = datetime.now(UTC)
+    info = {"run_id": run_id, "finished_at": finished, "gate_passed": passed,
             "failed_checks": failed, "ingest_seconds": round(ingested - start, 1),
             "total_seconds": round(time.time() - start, 1)}
     (spark.createDataFrame([info]).write.format("delta").mode("append")
      .option("mergeSchema", "true").save(str(work / "ops" / "pipeline_runs")))
-    return {**info, "finished_at": info["finished_at"].isoformat(timespec="seconds")}
+    return {**info, "finished_at": finished.isoformat(timespec="seconds")}
 
 
 def gold_hash(spark: SparkSession, work: Path, exclude: tuple[str, ...] = ()) -> str:

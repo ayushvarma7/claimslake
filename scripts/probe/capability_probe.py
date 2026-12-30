@@ -59,3 +59,6 @@ probe("Groups", lambda: spark.sql("SELECT is_account_group_member('claims_analys
 # personal access token, `databricks bundle deploy`, GitHub Actions deploy, dashboard in a bundle.
 display(spark.createDataFrame(results, "feature string, result string, error string"))
 spark.sql(f"DROP SCHEMA {SCHEMA} CASCADE")
+import json
+
+dbutils.notebook.exit(json.dumps(results))

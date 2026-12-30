@@ -19,6 +19,7 @@ def main() -> None:
     ap.add_argument("--drops", type=Path, default=Path("data/drops"))
     args = ap.parse_args()
     cp(args.drops / "landing", f"{args.volume}/landing", recursive=True)
+    subprocess.run(["databricks", "fs", "mkdir", f"dbfs:{args.volume}/reference"], check=True)
     cp(Path("data/raw/openfda/ndc_packages.jsonl"), f"{args.volume}/reference/ndc_packages.jsonl")
     cp(Path("data/raw/icd10cm_codes_2023.txt"),
        f"{args.volume}/reference/icd10cm_codes_2023.txt")
