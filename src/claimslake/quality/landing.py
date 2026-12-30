@@ -14,7 +14,7 @@ def read_controls(landing: Path) -> list[dict[str, Any]]:
 
 def check_landing(landing: Path, as_of: date | None = None,
                   grace_weeks: int = 3) -> dict[str, list[str]]:
-    """Return missing files (overdue against the schedule), and corrupt or unannounced files."""
+    """Missing (overdue against the schedule), corrupt, unannounced and absent data files."""
     controls = read_controls(landing)
     schedule = json.loads((landing / "_schedule" / "expected_files.json").read_text())
     arrived = {(c["source"], c["file_name"]) for c in controls}
@@ -33,4 +33,9 @@ def check_landing(landing: Path, as_of: date | None = None,
         elif hashlib.sha256(data.read_bytes()).hexdigest() != json.loads(
                 control.read_text())["sha256"]:
             corrupt.append(name)
-    return {"missing": missing, "corrupt": corrupt, "no_control": orphan}
+    no_data = [
+        str(c.relative_to(landing)).removesuffix(".control.json")
+        for c in sorted(landing.glob("*/*/*.control.json"))
+        if not c.with_name(c.name.removesuffix(".control.json")).exists()
+    ]
+    return {"missing": missing, "corrupt": corrupt, "no_control": orphan, "no_data": no_data}
